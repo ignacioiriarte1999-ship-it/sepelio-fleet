@@ -1,0 +1,41 @@
+import { describe, expect, it } from "vitest";
+import { vehiculoEdicionSchema, vehiculoSchema, motivoSchema } from "./schemas";
+
+const base = { patente: " ab123cd ", tipo: "funebre", marca: "Ford", modelo: "Transit", anio: "2020", vin: "", nro_motor: "", combustible: "gasoil", capacidad_tanque_l: "80" };
+
+describe("vehiculoSchema", () => {
+  it("normaliza patente a mayúsculas y vacíos a null", () => {
+    const r = vehiculoSchema.parse(base);
+    expect(r).toMatchObject({ patente: "AB123CD", anio: 2020, vin: null, capacidad_tanque_l: 80 });
+  });
+  it("rechaza patente, año y tanque inválidos", () => {
+    expect(vehiculoSchema.safeParse({ ...base, patente: "XX-1" }).success).toBe(false);
+    expect(vehiculoSchema.safeParse({ ...base, anio: "1800" }).success).toBe(false);
+    expect(vehiculoSchema.safeParse({ ...base, anio: "20.5" }).success).toBe(false);
+    expect(vehiculoSchema.safeParse({ ...base, capacidad_tanque_l: "0" }).success).toBe(false);
+    expect(vehiculoSchema.safeParse({ ...base, tipo: "moto" }).success).toBe(false);
+  });
+  it("en edición no permite pasar a baja ni a taller (circuitos propios)", () => {
+    expect(vehiculoEdicionSchema.safeParse({ ...base, estado: "baja" }).success).toBe(false);
+    expect(vehiculoEdicionSchema.safeParse({ ...base, estado: "en_taller" }).success).toBe(false);
+    expect(vehiculoEdicionSchema.safeParse({ ...base, estado: "fuera_de_servicio" }).success).toBe(true);
+  });
+  it("no deja que el formulario inyecte km_actual", () => {
+    const r = vehiculoSchema.parse({ ...base, km_actual: "999999" });
+    expect("km_actual" in r).toBe(false);
+  });
+});
+
+describe("motivoSchema", () => {
+  it("exige al menos 5 caracteres reales", () => {
+    expect(motivoSchema.safeParse({ motivo: "  ab  " }).success).toBe(false);
+    expect(motivoSchema.safeParse({ motivo: "Alta duplicada" }).success).toBe(true);
+  });
+});
+
+describe("capacidad del tanque vacía", () => {
+  it("se rechaza en lugar de convertirse en 0", () => {
+    expect(vehiculoSchema.safeParse({ ...base, capacidad_tanque_l: "" }).success).toBe(false);
+    expect(vehiculoSchema.safeParse({ ...base, capacidad_tanque_l: "abc" }).success).toBe(false);
+  });
+});

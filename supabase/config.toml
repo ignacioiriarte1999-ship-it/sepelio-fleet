@@ -1,0 +1,9 @@
+# Configuración mínima para la CLI de Supabase (db push / link). No contiene secretos.
+project_id = "sepelio-fleet"
+
+[db]
+major_version = 16
+
+[auth]
+enable_signup = false          # alta de usuarios solo por invitación
+minimum_password_length = 12

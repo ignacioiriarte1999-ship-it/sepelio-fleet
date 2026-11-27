@@ -1,0 +1,43 @@
+import Link from "next/link";
+import { Aviso, Insignia, Titulo, enlace } from "@/components/ui";
+import { formatoFechaHora } from "@/lib/fechas";
+import { exigirRol } from "@/lib/sesion";
+import { listarNovedades } from "@/modules/novedades/queries";
+import { ESTADOS_NOVEDAD } from "@/modules/novedades/schemas";
+
+export const dynamic = "force-dynamic";
+const tono = { baja: "neutro", media: "aviso", alta: "mal", critica: "mal" } as const;
+
+export default async function NovedadesPage({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; estado?: string }> }) {
+  const perfil = await exigirRol("admin", "gerente", "operador", "chofer", "consulta");
+  const q = await searchParams;
+  const estado = (ESTADOS_NOVEDAD as readonly string[]).includes(q.estado ?? "") ? q.estado : undefined;
+  const lista = await listarNovedades(estado);
+  return (
+    <>
+      <Titulo accion={perfil.rol !== "gerente" && perfil.rol !== "consulta" ? <Link href="/novedades/nueva" className={enlace}>Reportar novedad</Link> : null}>Novedades</Titulo>
+      <div className="mb-3 flex flex-wrap gap-2 text-sm">
+        <Link href="/novedades" className={`${enlace} ${!estado ? "font-semibold" : ""}`}>Todas</Link>
+        {ESTADOS_NOVEDAD.map((e) => <Link key={e} href={`/novedades?estado=${e}`} className={`${enlace} ${estado === e ? "font-semibold" : ""}`}>{e.replace("_", " ")}</Link>)}
+      </div>
+      <div className="mb-3"><Aviso ok={q.ok} error={q.error} /></div>
+      <div className="overflow-x-auto">
+        <table className="w-full text-left text-sm">
+          <thead><tr className="border-b border-black/15 dark:border-white/20"><th className="py-2">Fecha</th><th>Vehículo</th><th>Tipo</th><th>Descripción</th><th>Severidad</th><th>Estado</th></tr></thead>
+          <tbody>
+            {lista.map((n) => (
+              <tr key={n.id} className="border-b border-black/5 dark:border-white/10">
+                <td className="py-2">{formatoFechaHora(n.fecha_hora)}</td>
+                <td className="font-medium">{n.vehiculos?.patente}</td><td>{n.tipo}</td>
+                <td className="max-w-64 truncate"><Link href={`/novedades/${n.id}`} className="underline">{n.descripcion}</Link></td>
+                <td><Insignia tono={tono[n.severidad]}>{n.severidad}</Insignia></td>
+                <td><Insignia tono={n.estado === "cerrada" || n.estado === "resuelta" ? "ok" : "aviso"}>{n.estado.replace("_", " ")}</Insignia></td>
+              </tr>
+            ))}
+            {lista.length === 0 && <tr><td colSpan={6} className="py-6 text-center opacity-60">Sin novedades.</td></tr>}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
+}

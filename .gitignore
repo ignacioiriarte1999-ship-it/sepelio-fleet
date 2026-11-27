@@ -1,0 +1,18 @@
+# Herramientas locales de desarrollo (Node/Postgres/venv descargados para las pruebas)
+.tools/
+node_modules/
+.next/
+out/
+__pycache__/
+.pytest_cache/
+*.tsbuildinfo
+next-env.d.ts
+
+# Secretos: NUNCA al repositorio
+.env
+.env.*
+!.env.example
+*.pem
+*serviceAccount*.json
+
+.DS_Store

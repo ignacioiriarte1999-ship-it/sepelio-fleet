@@ -1,0 +1,13 @@
+@import "tailwindcss";
+
+:root { --fondo: #f8f7f4; --texto: #1c1c1e; --acento: #2f4858; }
+@media (prefers-color-scheme: dark) {
+  :root { --fondo: #141517; --texto: #ececec; --acento: #8fb3c9; }
+}
+body { background: var(--fondo); color: var(--texto); }
+
+@media print {
+  header, .no-print { display: none !important; }
+  body { background: #fff; color: #000; }
+  main { max-width: none; padding: 0; }
+}

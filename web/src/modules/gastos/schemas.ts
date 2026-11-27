@@ -1,0 +1,46 @@
+import { z } from "zod";
+import { idOpc, positivoReq, textoOpc, textoReq } from "@/lib/validacion";
+
+const fechaReq = z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/, "Fecha inválida").refine((v) => !Number.isNaN(Date.parse(v)), "Fecha inválida");
+
+export const gastoSchema = z
+  .object({
+    tipo_gasto: z.enum(["general", "directo"], "Tipo de gasto inválido"),
+    categoria_id: z.string().uuid("Elegí una categoría"),
+    fecha: fechaReq,
+    importe: positivoReq("El importe"),
+    descripcion: textoReq("La descripción", 300),
+    proveedor_id: idOpc,
+    nro_comprobante: textoOpc(40),
+    vehiculo_id: idOpc,
+  })
+  .superRefine((d, ctx) => {
+    if (d.tipo_gasto === "directo" && !d.vehiculo_id)
+      ctx.addIssue({ code: "custom", path: ["vehiculo_id"], message: "Un gasto directo debe imputarse a un vehículo" });
+    if (d.tipo_gasto === "general" && d.vehiculo_id)
+      ctx.addIssue({ code: "custom", path: ["vehiculo_id"], message: "Un gasto general no se imputa a un vehículo: se distribuye después" });
+  });
+
+export const distribucionSchema = z
+  .object({
+    criterio: z.enum(["partes_iguales", "por_km", "manual"], "Criterio inválido"),
+    desde: fechaReq,
+    hasta: fechaReq,
+  })
+  .superRefine((d, ctx) => {
+    if (d.desde > d.hasta) ctx.addIssue({ code: "custom", path: ["hasta"], message: "El período es inválido (desde > hasta)" });
+  });
+
+/** Líneas manuales del formulario: campos `imp_<uuid>` con importe > 0. */
+export function lineasManuales(form: Record<string, FormDataEntryValue>): { vehiculo_id: string; importe: number }[] {
+  const out: { vehiculo_id: string; importe: number }[] = [];
+  for (const [k, v] of Object.entries(form)) {
+    if (!k.startsWith("imp_") || typeof v !== "string" || v.trim() === "") continue;
+    const id = k.slice(4);
+    const n = Number(v);
+    if (z.string().uuid().safeParse(id).success && Number.isFinite(n) && n > 0) out.push({ vehiculo_id: id, importe: Math.round(n * 100) / 100 });
+  }
+  return out;
+}
+
+export const motivoSchema = z.object({ motivo: z.string().trim().min(5, "Indicá un motivo (mínimo 5 caracteres)").max(300) });
