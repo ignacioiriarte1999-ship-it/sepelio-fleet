@@ -59,6 +59,25 @@ export function totalesFlota(filas: FilaFlota[]) {
   };
 }
 
+export interface FilaServicio {
+  servicio_id: string; numero: string; tipo: string; estado: string; inicio: string; fin: string | null; horas: number | null;
+  vehiculos_usados: number; km_recorridos: number; costo_combustible: number; costo_gasto_directo: number; costo_gasto_general: number;
+  costo_total: number; costo_por_km: number | null;
+}
+
+/** Totales de servicios en centavos enteros (concilian exacto con la suma de las filas). */
+export function totalesServicios(filas: FilaServicio[]) {
+  const c = (f: (x: FilaServicio) => unknown) => filas.reduce((s, x) => s + aCent(f(x)), 0) / 100;
+  const km = filas.reduce((s, x) => s + num(x.km_recorridos), 0);
+  const total = c((x) => x.costo_total);
+  return {
+    servicios: filas.length, km_recorridos: km, costo_combustible: c((x) => x.costo_combustible), costo_gasto_directo: c((x) => x.costo_gasto_directo),
+    costo_gasto_general: c((x) => x.costo_gasto_general), costo_total: total,
+    costo_promedio: filas.length > 0 ? Math.round(total * 100 / filas.length) / 100 : null,
+    costo_por_km: km > 0 ? Math.round((total / km) * 100) / 100 : null,
+  };
+}
+
 // ---------- CSV (para Excel en español: separador «;» y coma decimal) ----------
 export interface ColumnaCsv<T> { titulo: string; valor: (f: T) => string | number | null | undefined }
 

@@ -190,13 +190,13 @@ def test_resumen_operativo_contadores_y_rls(db, fab):
     db.q("insert into lecturas_odometro (vehiculo_id,km,fecha_hora,origen) values (%s,200,now() - interval '10 days','manual')", (str(va),))
     db.q("insert into lecturas_odometro (vehiculo_id,km,fecha_hora,origen) values (%s,9000,now() - interval '9 days','manual')", (str(va),))                                              # salto
     campos = ["vehiculos_activos", "vehiculos_en_taller", "vehiculos_fuera_servicio", "ordenes_abiertas", "docs_vencidos", "docs_por_vencer", "licencias_vencidas",
-              "licencias_por_vencer", "novedades_abiertas", "novedades_criticas", "gastos_pendientes", "lecturas_a_revisar", "cargas_a_revisar"]
+              "licencias_por_vencer", "novedades_abiertas", "novedades_criticas", "gastos_pendientes", "lecturas_a_revisar", "cargas_a_revisar", "servicios_hoy", "servicios_proximos"]
     def resumen(uid):
         db.como(uid)
         return dict(zip(campos, db.q("select * from resumen_operativo()")[0]))
     r = resumen(adm)
     assert r == dict(vehiculos_activos=2, vehiculos_en_taller=1, vehiculos_fuera_servicio=1, ordenes_abiertas=1, docs_vencidos=2, docs_por_vencer=1,
-                     licencias_vencidas=1, licencias_por_vencer=1, novedades_abiertas=2, novedades_criticas=1, gastos_pendientes=1, lecturas_a_revisar=1, cargas_a_revisar=1)
+                     licencias_vencidas=1, licencias_por_vencer=1, novedades_abiertas=2, novedades_criticas=1, gastos_pendientes=1, lecturas_a_revisar=1, cargas_a_revisar=1, servicios_hoy=0, servicios_proximos=0)
     # RLS: «consulta» no ve costos/ordenes/cargas ni datos de personas; el chofer sin asignación no ve la flota
     c = resumen(fab.usuario("consulta"))
     assert (c["docs_vencidos"], c["gastos_pendientes"], c["ordenes_abiertas"], c["cargas_a_revisar"], c["vehiculos_activos"]) == (1, 0, 0, 0, 2)

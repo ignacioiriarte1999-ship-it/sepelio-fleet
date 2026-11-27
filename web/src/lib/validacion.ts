@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { instanteDesdeLocalAR } from "@/lib/fechas";
 
 /** Texto opcional: "" → null. */
 export const textoOpc = (max = 200) =>
@@ -65,3 +66,16 @@ export const enteroReq = (nombre: string, min = 0) =>
 export const positivoReq = (nombre: string, max = 1_000_000_000) =>
   z.string(`${nombre} es obligatorio`).trim().min(1, `${nombre} es obligatorio`).transform(Number)
     .pipe(z.number(`${nombre} inválido`).positive(`${nombre} debe ser mayor a 0`).max(max, `${nombre} excesivo`));
+
+/** Fecha y hora de un <input type="datetime-local"> (hora argentina) → instante ISO. */
+export const instanteLocalReq = z.string().transform((v, ctx) => {
+  const iso = instanteDesdeLocalAR(v);
+  if (!iso) { ctx.addIssue({ code: "custom", message: "Fecha y hora inválidas" }); return z.NEVER; }
+  return iso;
+});
+export const instanteLocalOpc = z.string().nullish().transform((v, ctx) => {
+  if (!v) return null;
+  const iso = instanteDesdeLocalAR(v);
+  if (!iso) { ctx.addIssue({ code: "custom", message: "Fecha de fin inválida" }); return z.NEVER; }
+  return iso;
+});

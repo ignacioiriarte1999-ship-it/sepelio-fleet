@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import type { FilaFlota } from "@/lib/kpi";
+import type { FilaFlota, FilaServicio } from "@/lib/kpi";
 
 type Bruto = Record<string, unknown>;
 const n = (v: unknown) => (v === null || v === undefined ? null : Number(v));
@@ -23,6 +23,7 @@ export interface ResumenOperativo {
   vehiculos_activos: number; vehiculos_en_taller: number; vehiculos_fuera_servicio: number; ordenes_abiertas: number;
   docs_vencidos: number; docs_por_vencer: number; licencias_vencidas: number; licencias_por_vencer: number;
   novedades_abiertas: number; novedades_criticas: number; gastos_pendientes: number; lecturas_a_revisar: number; cargas_a_revisar: number;
+  servicios_hoy: number; servicios_proximos: number;
 }
 export async function resumenOperativo(): Promise<ResumenOperativo | null> {
   const supabase = await createClient();
@@ -67,4 +68,17 @@ export async function patentesPorId(ids: string[]): Promise<Record<string, strin
   const { data } = await supabase.from("vehiculos").select("id,patente").in("id", [...new Set(ids)]);
   for (const v of (data ?? []) as { id: string; patente: string }[]) out[v.id] = v.patente;
   return out;
+}
+
+/** Informe de costo por servicio (SQL `informe_servicios`: solo admin/gerente). Período: servicios cuyo inicio cae en los meses. */
+export async function informeServicios(desde: string, hasta: string): Promise<{ filas: FilaServicio[]; error: string | null }> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("informe_servicios", { p_desde: desde, p_hasta: hasta });
+  if (error) return { filas: [], error: error.message };
+  const filas = ((data ?? []) as Bruto[]).map((r): FilaServicio => ({
+    servicio_id: String(r.servicio_id), numero: String(r.numero), tipo: String(r.tipo), estado: String(r.estado), inicio: String(r.inicio), fin: r.fin ? String(r.fin) : null,
+    horas: n(r.horas), vehiculos_usados: Number(r.vehiculos_usados), km_recorridos: Number(r.km_recorridos), costo_combustible: Number(r.costo_combustible),
+    costo_gasto_directo: Number(r.costo_gasto_directo), costo_gasto_general: Number(r.costo_gasto_general), costo_total: Number(r.costo_total), costo_por_km: n(r.costo_por_km),
+  }));
+  return { filas, error: null };
 }

@@ -25,12 +25,15 @@ def test_gasto_directo_exige_vehiculo_o_servicio(db, fab):
     assert e is not None and e.pgcode == "23514"
 
 
-def test_gasto_directo_a_vehiculo_y_directo_a_servicio_futuro(db, fab):
+def test_gasto_directo_a_vehiculo_y_directo_a_servicio(db, fab):
     v = fab.vehiculo(); db.sistema()
     gasto(db, "directo", cat(db, "Peaje"), v)
-    # Etapa 2: el servicio fúnebre se referenciará con servicio_id (hoy sin FK).
-    db.q("insert into gastos (tipo_gasto,categoria_id,fecha,importe,descripcion,servicio_id) "
-         "values ('directo',%s,'2026-11-10',100,'x',gen_random_uuid())", (str(cat(db, 'Peaje')),))
+    s = db.uno("insert into servicios_funebres (numero,tipo,inicio) values ('SRV-1','traslado',now()) returning id")
+    db.q("insert into gastos (tipo_gasto,categoria_id,fecha,importe,descripcion,servicio_id) values ('directo',%s,'2026-11-10',100,'x',%s)",
+         (str(cat(db, 'Peaje')), str(s)))
+    e = db.savepoint_error("insert into gastos (tipo_gasto,categoria_id,fecha,importe,descripcion,servicio_id) "
+                           "values ('directo',%s,'2026-11-10',100,'x',gen_random_uuid())", (str(cat(db, 'Peaje')),))
+    assert e is not None and e.pgcode == "23503"                      # un servicio inexistente se rechaza
 
 
 def test_importe_debe_ser_positivo(db, fab):

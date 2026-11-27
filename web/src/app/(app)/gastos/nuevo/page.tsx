@@ -4,22 +4,25 @@ import { exigirRol } from "@/lib/sesion";
 import { crearGasto } from "@/modules/gastos/actions";
 import { listarCategorias } from "@/modules/gastos/queries";
 import { listarProveedores } from "@/modules/proveedores/queries";
+import { listarServiciosActivos } from "@/modules/servicios/queries";
 import { listarVehiculos } from "@/modules/vehiculos/queries";
 
 export const dynamic = "force-dynamic";
 
-export default async function NuevoGasto({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+export default async function NuevoGasto({ searchParams }: { searchParams: Promise<{ error?: string; servicio?: string }> }) {
   await exigirRol("admin", "gerente", "operador");
   const q = await searchParams;
-  const [categorias, proveedores, vehiculos] = await Promise.all([listarCategorias(), listarProveedores(), listarVehiculos()]);
+  const [categorias, proveedores, vehiculos, servicios] = await Promise.all([listarCategorias(), listarProveedores(), listarVehiculos(), listarServiciosActivos()]);
   return (
     <div className="max-w-xl">
       <Titulo>Nuevo gasto</Titulo>
       <div className="mb-3"><Aviso error={q.error} /></div>
       <form action={crearGasto} encType="multipart/form-data" className="grid gap-4 sm:grid-cols-2">
-        <Seleccion label="Tipo" nombre="tipo_gasto" opciones={[["directo", "Directo (de un vehículo)"], ["general", "General (de la empresa, se distribuye)"]]} />
+        <Seleccion label="Tipo" nombre="tipo_gasto" defecto={q.servicio ? "directo" : undefined} opciones={[["directo", "Directo (de un vehículo o servicio)"], ["general", "General (de la empresa, se distribuye)"]]} />
         <Seleccion label="Categoría" nombre="categoria_id" opciones={categorias.map((c) => [c.id, `${c.nombre} (${c.tipo_default})`])} />
-        <Seleccion label="Vehículo (solo gastos directos)" nombre="vehiculo_id" opciones={[["", "—"], ...vehiculos.filter((v) => v.estado !== "baja").map((v): [string, string] => [v.id, v.patente])]} />
+        <Seleccion label="Vehículo (gastos directos)" nombre="vehiculo_id" opciones={[["", "—"], ...vehiculos.filter((v) => v.estado !== "baja").map((v): [string, string] => [v.id, v.patente])]} />
+        <Seleccion label="Servicio fúnebre (solo gastos directos)" nombre="servicio_id" defecto={servicios.some((s) => s.id === q.servicio) ? q.servicio : ""}
+          opciones={[["", "—"], ...servicios.map((s): [string, string] => [s.id, s.numero])]} />
         <Campo label="Fecha" nombre="fecha" tipo="date" defecto={hoyAR()} requerido />
         <Campo label="Importe ($)" nombre="importe" tipo="number" modo="decimal" paso="0.01" requerido />
         <Seleccion label="Proveedor" nombre="proveedor_id" opciones={[["", "—"], ...proveedores.filter((p) => p.activo).map((p): [string, string] => [p.id, p.razon_social])]} />

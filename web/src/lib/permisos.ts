@@ -19,6 +19,7 @@ export const NAVEGACION: ItemNav[] = [
   { href: "/vehiculos", texto: "Vehículos", roles: LECTURA_FLOTA },
   { href: "/choferes", texto: "Choferes", roles: LECTURA_FLOTA },
   { href: "/asignaciones", texto: "Asignaciones", roles: ["admin", "gerente", "operador", "chofer", "consulta"] },
+  { href: "/servicios", texto: "Servicios", roles: ["admin", "gerente", "operador", "chofer", "consulta"] },
   { href: "/combustible", texto: "Combustible", roles: ["admin", "gerente", "operador", "chofer"] },
   { href: "/proveedores", texto: "Proveedores", roles: LECTURA_FLOTA },
   { href: "/mantenimiento", texto: "Mantenimiento", roles: ["admin", "gerente", "operador"] },

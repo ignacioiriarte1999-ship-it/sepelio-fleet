@@ -1,4 +1,4 @@
-import { aCsv, rangoMeses, type ColumnaCsv, type FilaFlota } from "@/lib/kpi";
+import { aCsv, rangoMeses, type ColumnaCsv, type FilaFlota, type FilaServicio } from "@/lib/kpi";
 import type { FilaDetalle } from "./queries";
 
 export const COLUMNAS_FLOTA: ColumnaCsv<FilaFlota>[] = [
@@ -9,6 +9,14 @@ export const COLUMNAS_FLOTA: ColumnaCsv<FilaFlota>[] = [
   { titulo: "Km por litro", valor: (f) => f.km_por_litro }, { titulo: "Días vigente", valor: (f) => f.dias_vigente },
   { titulo: "Días en taller", valor: (f) => f.dias_en_taller }, { titulo: "Disponibilidad (%)", valor: (f) => f.disponibilidad_pct },
   { titulo: "Órdenes cerradas", valor: (f) => f.ordenes_cerradas }, { titulo: "Inmovilización media (días)", valor: (f) => f.dias_inmovilizacion_prom },
+];
+
+export const COLUMNAS_SERVICIOS: ColumnaCsv<FilaServicio>[] = [
+  { titulo: "Número", valor: (f) => f.numero }, { titulo: "Tipo", valor: (f) => f.tipo }, { titulo: "Estado", valor: (f) => f.estado },
+  { titulo: "Inicio", valor: (f) => f.inicio }, { titulo: "Horas", valor: (f) => f.horas }, { titulo: "Vehículos usados", valor: (f) => f.vehiculos_usados },
+  { titulo: "Km recorridos", valor: (f) => f.km_recorridos }, { titulo: "Combustible ($)", valor: (f) => f.costo_combustible },
+  { titulo: "Gastos directos ($)", valor: (f) => f.costo_gasto_directo }, { titulo: "Partes de gastos generales ($)", valor: (f) => f.costo_gasto_general },
+  { titulo: "Costo total ($)", valor: (f) => f.costo_total }, { titulo: "Costo por km ($)", valor: (f) => f.costo_por_km },
 ];
 
 export const columnasDetalle = (patentes: Record<string, string>): ColumnaCsv<FilaDetalle>[] => [

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { enlaceOrigen } from "./enlaces";
-import { aCsv, columnasDetalle, COLUMNAS_FLOTA, respuestaCsv } from "./csv";
+import { aCsv, columnasDetalle, COLUMNAS_FLOTA, COLUMNAS_SERVICIOS, respuestaCsv } from "./csv";
 
 describe("enlaceOrigen", () => {
   it("lleva al registro que originó el importe", () => {
@@ -35,8 +35,10 @@ vi.mock("server-only", () => ({}));
 const sesion = vi.fn();
 const informe = vi.fn();
 vi.mock("@/lib/sesion", () => ({ obtenerSesion: () => sesion() }));
-vi.mock("./queries", async (orig) => ({ ...(await orig<typeof import("./queries")>()), informeFlota: (...a: unknown[]) => informe(...a), detalleCostos: vi.fn().mockResolvedValue([]), patentesPorId: vi.fn().mockResolvedValue({}) }));
+const informeSrv = vi.fn();
+vi.mock("./queries", async (orig) => ({ ...(await orig<typeof import("./queries")>()), informeFlota: (...a: unknown[]) => informe(...a), informeServicios: (...a: unknown[]) => informeSrv(...a), detalleCostos: vi.fn().mockResolvedValue([]), patentesPorId: vi.fn().mockResolvedValue({}) }));
 const flota = await import("@/app/api/informes/flota/route");
+const servicios = await import("@/app/api/informes/servicios/route");
 const detalle = await import("@/app/api/informes/detalle/route");
 const req = (ruta: string, q: string) => new Request(`https://x.test/api/informes/${ruta}?${q}`);
 const conRol = (rol: string, activo = true) => sesion.mockResolvedValue({ perfil: { rol, activo } });
@@ -68,5 +70,29 @@ describe("rutas CSV", () => {
     const r = await flota.GET(req("flota", "desde=2025-03&hasta=2025-04"));
     expect(r.status).toBe(500);
     expect(await r.text()).not.toContain("secreta");
+  });
+});
+
+describe("CSV de servicios", () => {
+  const fila = { servicio_id: "s", numero: "SRV-1", tipo: "traslado", estado: "finalizado", inicio: "2026-11-01T11:00:00Z", fin: "2026-11-01T19:00:00Z", horas: 8, vehiculos_usados: 2, km_recorridos: 100,
+    costo_combustible: 10000, costo_gasto_directo: 2500, costo_gasto_general: 250, costo_total: 12750, costo_por_km: 127.5 };
+  it("tiene 12 columnas y no incluye datos de personas", () => {
+    expect(COLUMNAS_SERVICIOS).toHaveLength(12);
+    expect(COLUMNAS_SERVICIOS.map((c) => c.titulo).join("|")).not.toMatch(/nombre|dni|fallec|famil/i);
+  });
+  it("la ruta rechaza a quien no es admin/gerente, valida el período y entrega el CSV", async () => {
+    for (const rol of ["operador", "consulta", "chofer"]) { conRol(rol); expect((await servicios.GET(req("servicios", "desde=2026-11&hasta=2026-11"))).status).toBe(403); }
+    conRol("admin", false); expect((await servicios.GET(req("servicios", "desde=2026-11&hasta=2026-11"))).status).toBe(403);
+    conRol("gerente"); expect((await servicios.GET(req("servicios", "desde=2026-12&hasta=2026-11"))).status).toBe(400);
+    expect(informeSrv).not.toHaveBeenCalled();
+    informeSrv.mockResolvedValue({ filas: [fila], error: null });
+    const r = await servicios.GET(req("servicios", "desde=2026-11&hasta=2026-11"));
+    expect([r.status, r.headers.get("content-disposition")]).toEqual([200, 'attachment; filename="servicios_2026-11_2026-11.csv"']);
+    expect(await r.text()).toContain("SRV-1;traslado;finalizado;2026-11-01T11:00:00Z;8;2;100;10000;2500;250;12750;127,5");
+  });
+  it("si falla responde 500 sin filtrar el motivo", async () => {
+    conRol("admin"); informeSrv.mockResolvedValue({ filas: [], error: "relación secreta" });
+    const r = await servicios.GET(req("servicios", "desde=2026-11&hasta=2026-11"));
+    expect([r.status, (await r.text()).includes("secreta")]).toEqual([500, false]);
   });
 });

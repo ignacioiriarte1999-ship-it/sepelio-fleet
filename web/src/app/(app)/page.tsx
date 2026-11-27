@@ -23,9 +23,10 @@ export default async function Inicio() {
     return (
       <div className="space-y-4">
         <h1 className="text-xl font-semibold">Hola</h1>
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-4">
           <Tarjeta titulo="Cargar combustible" valor="Registrar carga" href="/combustible/nueva" />
           <Tarjeta titulo="Reportar" valor="Nueva novedad" href="/novedades/nueva" />
+          <Tarjeta titulo="Mis servicios" valor="Ver" href="/servicios" />
           <Tarjeta titulo="Mis asignaciones" valor="Ver" href="/asignaciones" detalle={sinLeer > 0 ? `${sinLeer} aviso(s) sin leer` : undefined} />
         </div>
       </div>
@@ -54,10 +55,11 @@ export default async function Inicio() {
       {r && (
         <section className="space-y-3">
           <h2 className="text-sm font-semibold uppercase tracking-wide opacity-70">Flota hoy</h2>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
             <Tarjeta titulo="Vehículos activos" valor={entero(r.vehiculos_activos)} href="/vehiculos" tono="ok" />
             <Tarjeta titulo="En taller" valor={entero(r.vehiculos_en_taller)} detalle={`${entero(r.ordenes_abiertas)} orden(es) abierta(s)`} href="/mantenimiento" tono={r.vehiculos_en_taller > 0 ? "aviso" : "neutro"} />
             <Tarjeta titulo="Fuera de servicio" valor={entero(r.vehiculos_fuera_servicio)} href="/vehiculos" tono={r.vehiculos_fuera_servicio > 0 ? "aviso" : "neutro"} />
+            <Tarjeta titulo="Servicios hoy" valor={entero(r.servicios_hoy)} detalle={`${entero(r.servicios_proximos)} en los próximos 7 días`} href="/servicios?estado=programado" tono={r.servicios_hoy > 0 ? "aviso" : "neutro"} />
             <Tarjeta titulo="Novedades abiertas" valor={entero(r.novedades_abiertas)} detalle={r.novedades_criticas > 0 ? `${r.novedades_criticas} de severidad alta o crítica` : "ninguna crítica"} href="/novedades?estado=abierta" tono={r.novedades_criticas > 0 ? "mal" : "neutro"} />
           </div>
         </section>

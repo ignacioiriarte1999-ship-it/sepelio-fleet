@@ -1,6 +1,6 @@
 # Pruebas y verificación
 
-## Pruebas de base de datos (272)
+## Pruebas de base de datos (296)
 Aplican las migraciones **reales** sobre un Postgres temporal con un *stub* mínimo de Supabase
 (`supabase/tests/_supabase_stub.sql`: roles `anon/authenticated/service_role`, `auth.users`, `auth.uid()`, `storage`).
 Cada prueba corre en una transacción que se revierte.
@@ -28,6 +28,7 @@ Si no los tenés: descargá binarios de PostgreSQL 16 en `.tools/pg` y `python3 
 | `test_13_indicadores` | cifras exactas del informe de flota, conciliación con `v_costos` y el detalle, límites de mes en hora argentina, km sin lectura previa, disponibilidad sin doble conteo, bajas, períodos inválidos, permisos, cumplimiento preventivo, novedades por chofer, resumen operativo y RLS |
 | `test_14_endurecimiento` | MFA aplicado en permisos (aal1 sin rol, interruptor de emergencia), límite de login (bloqueo, ventana, claves independientes, permisos), carga idempotente, huérfanos de Storage |
 | `test_15_importador` | validación por archivo y línea, filas de ejemplo rechazadas, no pisa lo existente, todo o nada, km inicial en el libro, trazabilidad, sin `DATABASE_URL` no corre |
+| `test_16_servicios` | número único y en mayúsculas, estados y transiciones, cancelación en cascada, asignaciones a servicios cerrados, varios vehículos por servicio, permisos (el chofer solo ve los suyos), sin campos de personas, atribución exacta del combustible, gasto directo aprobado, distribución a servicios al centavo, vehículos o servicios (nunca ambos), informe con cifras exactas y conciliación, tablero |
 | `test_07_…` | documentos versionados, novedades, archivos, deduplicación de recordatorios/notificaciones |
 
 ## Pruebas del frontend (unitarias)
@@ -129,3 +130,12 @@ delete from public.configuracion;
 - **Manual y de aceptación:** `docs/UAT.md` (casos A–H con resultado esperado; los marcados ★ son críticos para aprobar la salida).
 - **Verificado en servidor real:** encabezados de seguridad, nonce en cada script y ausencia de violaciones de CSP en el navegador.
 - **No se pudo verificar aquí:** el registro del service worker (el navegador integrado del entorno de desarrollo no lo permite, tampoco en un servidor de control sin CSP), el flujo de MFA contra Supabase Auth real y el modo avión en un celular real: están en el UAT (A1–A2, D4–D5).
+
+## Prueba manual de servicios fúnebres (con tu Supabase)
+1. Operador: *Servicios → Nuevo* con número propio (p. ej. `SRV-2027-0001`). Repetir el número: debe rechazar. La pantalla advierte no escribir nombres.
+2. En la ficha: *Asignar vehículo y chofer* (dos vehículos). Iniciar las asignaciones y el servicio; cargar combustible desde el celular del chofer **durante** la asignación.
+3. Cargar un gasto directo del servicio (viáticos), aprobarlo como gerente.
+4. Intentar *Finalizar* con una asignación todavía en curso: debe rechazar. Cerrar las asignaciones y finalizar.
+5. Como gerente: la ficha muestra el combustible de la asignación, el gasto aprobado y el total; abrir *Informes → Costo por servicio* y comprobar que el total coincide.
+6. Distribuir un gasto general **a servicios** y verificar que el reparto suma exactamente el gasto y que **no** aparece en los costos por vehículo.
+7. Cancelar un servicio programado con asignaciones programadas: deben quedar canceladas. Como chofer: solo ves los servicios donde estás asignado.

@@ -30,7 +30,7 @@ export default async function AsignacionPage({ params, searchParams }: { params:
         <dt className="font-medium">Inicio</dt><dd>{formatoFechaHora(a.inicio)}</dd>
         <dt className="font-medium">Fin</dt><dd>{formatoFechaHora(a.fin)}</dd>
         <dt className="font-medium">Km salida / llegada</dt><dd>{a.km_inicio ?? "—"} / {a.km_fin ?? "—"}</dd>
-        <dt className="font-medium">Servicio</dt><dd>{a.referencia_servicio ?? "—"}</dd>
+        <dt className="font-medium">Servicio</dt><dd>{a.servicios_funebres ? <Link href={`/servicios/${a.servicio_id}`} className="underline">{a.servicios_funebres.numero}</Link> : a.referencia_servicio ?? "—"}</dd>
         <dt className="font-medium">Observaciones</dt><dd>{a.observaciones ?? "—"}</dd>
       </dl>
       {escribe && a.estado === "programada" && (

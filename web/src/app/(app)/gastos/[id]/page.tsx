@@ -33,7 +33,7 @@ export default async function GastoPage({ params, searchParams }: { params: Prom
       <dl className="grid grid-cols-2 gap-2 text-sm">
         <dt className="font-medium">Tipo</dt><dd>{g.tipo_gasto}</dd>
         <dt className="font-medium">Categoría</dt><dd>{g.categorias_gasto?.nombre}</dd>
-        <dt className="font-medium">Imputación</dt><dd>{g.vehiculos?.patente ?? "Se distribuye entre vehículos"}</dd>
+        <dt className="font-medium">Imputación</dt><dd>{[g.vehiculos?.patente, g.servicios_funebres && `Servicio ${g.servicios_funebres.numero}`].filter(Boolean).join(" · ") || "Se distribuye (vehículos o servicios)"}</dd>
         <dt className="font-medium">Fecha</dt><dd>{formatoFecha(g.fecha)}</dd>
         <dt className="font-medium">Importe</dt><dd><strong>${g.importe.toLocaleString("es-AR")}</strong></dd>
         <dt className="font-medium">Proveedor</dt><dd>{g.proveedores?.razon_social ?? "—"}</dd>
@@ -49,11 +49,11 @@ export default async function GastoPage({ params, searchParams }: { params: Prom
 
       {dist && (
         <section className="space-y-2">
-          <h2 className="text-lg font-semibold">Distribución ({dist.criterio.replace("_", " ")}) <Insignia tono={dist.confirmada_at ? "ok" : "aviso"}>{dist.confirmada_at ? `confirmada ${formatoFechaHora(dist.confirmada_at)}` : "borrador"}</Insignia></h2>
+          <h2 className="text-lg font-semibold">Distribución a {dist.destino} ({dist.criterio.replace("_", " ")}) <Insignia tono={dist.confirmada_at ? "ok" : "aviso"}>{dist.confirmada_at ? `confirmada ${formatoFechaHora(dist.confirmada_at)}` : "borrador"}</Insignia></h2>
           <p className="text-sm opacity-70">Período {formatoFecha(dist.periodo_desde)} a {formatoFecha(dist.periodo_hasta)}</p>
           <ul className="space-y-1 text-sm">
             {dist.distribucion_costo_items.filter((i) => !("anulado_at" in i && i.anulado_at)).map((i) => (
-              <li key={i.vehiculo_id} className="flex gap-3"><span className="w-24 font-medium">{i.vehiculos?.patente}</span><span>${Number(i.importe).toLocaleString("es-AR", { minimumFractionDigits: 2 })}</span><span className="opacity-60">{Number(i.porcentaje)}%</span></li>
+              <li key={i.vehiculo_id ?? i.servicio_id} className="flex gap-3"><span className="w-24 font-medium">{i.vehiculos?.patente ?? i.servicios_funebres?.numero}</span><span>${Number(i.importe).toLocaleString("es-AR", { minimumFractionDigits: 2 })}</span><span className="opacity-60">{Number(i.porcentaje)}%</span></li>
             ))}
           </ul>
           <form action={anularDistribucion.bind(null, id, dist.id)} className="flex flex-wrap items-end gap-3">
@@ -66,8 +66,8 @@ export default async function GastoPage({ params, searchParams }: { params: Prom
         <section className="space-y-3 border-t border-black/10 pt-6 dark:border-white/15">
           <h2 className="text-lg font-semibold">Distribuir entre vehículos</h2>
           <form action={distribuirGasto.bind(null, id)} className="grid gap-3 sm:grid-cols-2">
-            <Seleccion label="Criterio" nombre="criterio" opciones={[["partes_iguales", "Partes iguales"], ["por_km", "Proporcional a los km del período"], ["manual", "Manual (completar importes abajo)"]]} />
-            <span />
+            <Seleccion label="Distribuir entre" nombre="destino" opciones={[["vehiculos", "Vehículos"], ["servicios", "Servicios finalizados del período"]]} />
+            <Seleccion label="Criterio" nombre="criterio" opciones={[["partes_iguales", "Partes iguales"], ["por_km", "Proporcional a los km del período"], ["manual", "Manual entre vehículos (completar importes abajo)"]]} />
             <Campo label="Desde" nombre="desde" tipo="date" defecto={desdeDef} requerido />
             <Campo label="Hasta" nombre="hasta" tipo="date" defecto={hastaDef} requerido />
             <details className="sm:col-span-2 text-sm"><summary className="cursor-pointer">Importes manuales (solo si el criterio es «manual»; deben sumar ${g.importe.toLocaleString("es-AR")})</summary>

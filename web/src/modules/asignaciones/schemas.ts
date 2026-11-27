@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { instanteDesdeLocalAR } from "@/lib/fechas";
-import { enteroReq, textoOpc } from "@/lib/validacion";
+import { enteroReq, idOpc, textoOpc } from "@/lib/validacion";
 
 export const TIPOS_ASIGNACION: [string, string][] = [
   ["servicio", "Servicio"], ["traslado", "Traslado"], ["administrativo", "Administrativo"], ["permanente", "Custodia permanente"],
@@ -25,6 +25,7 @@ export const asignacionSchema = z
     tipo: z.enum(["servicio", "traslado", "administrativo", "permanente"], "Tipo inválido"),
     inicio: instante,
     fin: instanteOpc,
+    servicio_id: idOpc,
     referencia_servicio: textoOpc(120),
     observaciones: textoOpc(500),
   })

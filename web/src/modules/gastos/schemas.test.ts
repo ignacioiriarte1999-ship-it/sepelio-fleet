@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { distribucionSchema, gastoSchema, lineasManuales } from "./schemas";
 
+const SRV = "55555555-5555-4555-8555-555555555555";
+
 const C = "11111111-1111-4111-8111-111111111111";
 const V1 = "22222222-2222-4222-8222-222222222222";
 const V2 = "33333333-3333-4333-8333-333333333333";
@@ -24,7 +26,25 @@ describe("gastoSchema", () => {
   });
 });
 
+describe("gastos imputados a servicios", () => {
+  it("un gasto directo puede ir a un servicio, a un vehículo o a ambos, pero no a nada", () => {
+    expect(gastoSchema.safeParse({ ...base, vehiculo_id: "", servicio_id: SRV }).success).toBe(true);
+    expect(gastoSchema.safeParse({ ...base, servicio_id: SRV }).success).toBe(true);
+    expect(gastoSchema.safeParse({ ...base, vehiculo_id: "", servicio_id: "" }).success).toBe(false);
+  });
+  it("un gasto general no se imputa a servicios y el id debe ser un uuid", () => {
+    expect(gastoSchema.safeParse({ ...base, tipo_gasto: "general", vehiculo_id: "", servicio_id: SRV }).success).toBe(false);
+    expect(gastoSchema.safeParse({ ...base, vehiculo_id: "", servicio_id: "no-uuid" }).success).toBe(false);
+  });
+});
+
 describe("distribucionSchema", () => {
+  it("el destino por defecto son los vehículos; entre servicios no hay reparto manual", () => {
+    expect(distribucionSchema.parse({ criterio: "por_km", desde: "2026-11-01", hasta: "2026-11-30" }).destino).toBe("vehiculos");
+    expect(distribucionSchema.safeParse({ destino: "servicios", criterio: "por_km", desde: "2026-11-01", hasta: "2026-11-30" }).success).toBe(true);
+    expect(distribucionSchema.safeParse({ destino: "servicios", criterio: "manual", desde: "2026-11-01", hasta: "2026-11-30" }).success).toBe(false);
+    expect(distribucionSchema.safeParse({ destino: "otro", criterio: "por_km", desde: "2026-11-01", hasta: "2026-11-30" }).success).toBe(false);
+  });
   it("valida criterio y orden del período", () => {
     expect(distribucionSchema.safeParse({ criterio: "por_km", desde: "2026-11-01", hasta: "2026-11-30" }).success).toBe(true);
     expect(distribucionSchema.safeParse({ criterio: "por_km", desde: "2026-11-30", hasta: "2026-11-01" }).success).toBe(false);

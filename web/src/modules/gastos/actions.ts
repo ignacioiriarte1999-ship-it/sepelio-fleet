@@ -62,10 +62,10 @@ export async function distribuirGasto(id: string, formData: FormData) {
   const manual = p.data.criterio === "manual" ? lineasManuales(raw) : null;
   if (p.data.criterio === "manual" && !manual?.length) fallar(ruta, "Cargá el importe de al menos un vehículo.");
   const supabase = await createClient();
-  const { error } = await supabase.rpc("distribuir_gasto", {
-    p_request_id: randomUUID(), p_gasto: id, p_criterio: p.data.criterio, p_desde: p.data.desde, p_hasta: p.data.hasta,
-    p_manual: manual, p_confirmar: true,
-  });
+  // Un gasto general se reparte entre vehículos O entre servicios (nunca ambos: así no se cuenta dos veces).
+  const { error } = p.data.destino === "servicios"
+    ? await supabase.rpc("distribuir_gasto_servicios", { p_request_id: randomUUID(), p_gasto: id, p_criterio: p.data.criterio, p_desde: p.data.desde, p_hasta: p.data.hasta, p_confirmar: true })
+    : await supabase.rpc("distribuir_gasto", { p_request_id: randomUUID(), p_gasto: id, p_criterio: p.data.criterio, p_desde: p.data.desde, p_hasta: p.data.hasta, p_manual: manual, p_confirmar: true });
   if (error) fallar(ruta, mensajeDeError(error));
   revalidatePath(ruta);
   exito(ruta, "Distribución confirmada");

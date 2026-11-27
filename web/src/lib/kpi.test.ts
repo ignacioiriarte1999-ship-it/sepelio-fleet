@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aCsv, celdaCsv, mesAFecha, mesDe, rangoMeses, totalesFlota, variacionPct, type FilaFlota } from "./kpi";
+import { aCsv, celdaCsv, mesAFecha, mesDe, rangoMeses, totalesFlota, totalesServicios, variacionPct, type FilaFlota, type FilaServicio } from "./kpi";
 
 const fila = (o: Partial<FilaFlota>): FilaFlota => ({ vehiculo_id: "x", patente: "AAA111", km_recorridos: 0, km_medidos: null, litros_medidos: null, km_por_litro: null,
   costo_combustible: 0, costo_mantenimiento: 0, costo_gasto_directo: 0, costo_gasto_general: 0, costo_total: 0, costo_por_km: null,
@@ -82,5 +82,27 @@ describe("CSV", () => {
   it("arma cabecera + filas con CRLF, separador «;» y celdas vacías para nulos", () => {
     const csv = aCsv([{ titulo: "Patente", valor: (f: { p: string; c: number | null }) => f.p }, { titulo: "$/km", valor: (f) => f.c }], [{ p: "AAA111", c: 160.83 }, { p: "=1+1", c: null }]);
     expect(csv).toBe("Patente;$/km\r\nAAA111;160,83\r\n'=1+1;\r\n");
+  });
+});
+
+describe("totalesServicios", () => {
+  const f = (o: Partial<FilaServicio>): FilaServicio => ({ servicio_id: "x", numero: "S", tipo: "traslado", estado: "finalizado", inicio: "2026-11-01T00:00:00Z", fin: null, horas: null,
+    vehiculos_usados: 1, km_recorridos: 0, costo_combustible: 0, costo_gasto_directo: 0, costo_gasto_general: 0, costo_total: 0, costo_por_km: null, ...o });
+  const filas = [f({ km_recorridos: 100, costo_combustible: 10000.1, costo_gasto_directo: 2500, costo_gasto_general: 250.2, costo_total: 12750.3 }),
+                 f({ km_recorridos: 300, costo_gasto_general: 750.4, costo_total: 750.4 }), f({ costo_total: 0.3, costo_combustible: 0.3 })];
+  const t = totalesServicios(filas);
+  it("suma en centavos enteros y concilia con las filas", () => {
+    expect(t.costo_total).toBe(13501);
+    expect(t.costo_combustible).toBe(10000.4);
+    expect(t.costo_gasto_general).toBe(1000.6);
+    expect(t.servicios).toBe(3);
+  });
+  it("el costo por km y el promedio usan los totales", () => {
+    expect(t.km_recorridos).toBe(400);
+    expect(t.costo_por_km).toBe(33.75);                      // 13.501 ÷ 400
+    expect(t.costo_promedio).toBe(4500.33);                  // 13.501 ÷ 3
+  });
+  it("sin datos no inventa promedios", () => {
+    expect(totalesServicios([])).toMatchObject({ servicios: 0, costo_total: 0, costo_promedio: null, costo_por_km: null });
   });
 });

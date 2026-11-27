@@ -13,22 +13,26 @@ export const gastoSchema = z
     proveedor_id: idOpc,
     nro_comprobante: textoOpc(40),
     vehiculo_id: idOpc,
+    servicio_id: idOpc,
   })
   .superRefine((d, ctx) => {
-    if (d.tipo_gasto === "directo" && !d.vehiculo_id)
-      ctx.addIssue({ code: "custom", path: ["vehiculo_id"], message: "Un gasto directo debe imputarse a un vehículo" });
-    if (d.tipo_gasto === "general" && d.vehiculo_id)
-      ctx.addIssue({ code: "custom", path: ["vehiculo_id"], message: "Un gasto general no se imputa a un vehículo: se distribuye después" });
+    if (d.tipo_gasto === "directo" && !d.vehiculo_id && !d.servicio_id)
+      ctx.addIssue({ code: "custom", path: ["vehiculo_id"], message: "Un gasto directo debe imputarse a un vehículo, a un servicio o a ambos" });
+    if (d.tipo_gasto === "general" && (d.vehiculo_id || d.servicio_id))
+      ctx.addIssue({ code: "custom", path: ["vehiculo_id"], message: "Un gasto general no se imputa a un vehículo ni a un servicio: se distribuye después" });
   });
 
 export const distribucionSchema = z
   .object({
+    destino: z.enum(["vehiculos", "servicios"], "Destino inválido").default("vehiculos"),
     criterio: z.enum(["partes_iguales", "por_km", "manual"], "Criterio inválido"),
     desde: fechaReq,
     hasta: fechaReq,
   })
   .superRefine((d, ctx) => {
     if (d.desde > d.hasta) ctx.addIssue({ code: "custom", path: ["hasta"], message: "El período es inválido (desde > hasta)" });
+    if (d.destino === "servicios" && d.criterio === "manual")
+      ctx.addIssue({ code: "custom", path: ["criterio"], message: "Entre servicios se distribuye por partes iguales o por km" });
   });
 
 /** Líneas manuales del formulario: campos `imp_<uuid>` con importe > 0. */

@@ -6,7 +6,7 @@ TABLAS_ESPERADAS = {
     "cargas_combustible", "planes_mantenimiento", "ordenes_mantenimiento", "orden_items",
     "gastos", "distribuciones_costo", "distribucion_costo_items", "documentos", "novedades",
     "novedad_historial", "novedad_archivos", "recordatorio_reglas", "recordatorios",
-    "notificaciones", "notificacion_envios", "preferencias_notificacion", "auditoria",
+    "notificaciones", "notificacion_envios", "preferencias_notificacion", "auditoria", "servicios_funebres",
 }
 
 
@@ -73,7 +73,7 @@ def test_funciones_internas_no_son_ejecutables_por_authenticated(db):
              "and has_function_privilege('authenticated', p.oid, 'execute') order by 1")
     permitidas = {"mi_rol", "es_rol", "mi_chofer_id", "chofer_ve_vehiculo", "chofer_opera_vehiculo",
                   "verificar_cadena_auditoria_admin",
-                  "registrar_carga", "guardar_whatsapp", "whatsapp_habilitado", "hoy_ar", "mfa_obligatorio", "huerfanos_storage", "km_recorridos", "informe_flota", "resumen_operativo", "cumplimiento_preventivo", "novedades_por_chofer", "iniciar_asignacion", "cerrar_asignacion", "cancelar_asignacion", "distribuir_gasto"}
+                  "registrar_carga", "guardar_whatsapp", "whatsapp_habilitado", "hoy_ar", "chofer_ve_servicio", "distribuir_gasto_servicios", "informe_servicios", "mfa_obligatorio", "huerfanos_storage", "km_recorridos", "informe_flota", "resumen_operativo", "cumplimiento_preventivo", "novedades_por_chofer", "iniciar_asignacion", "cerrar_asignacion", "cancelar_asignacion", "distribuir_gasto"}
     extra = {x[0] for x in r} - permitidas
     assert extra == set(), f"Funciones expuestas de más: {extra}"
 
