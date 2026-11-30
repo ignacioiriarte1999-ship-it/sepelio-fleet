@@ -34,7 +34,14 @@ describe("construirAgenda", () => {
   it("el rol «consulta» solo mira: no se le piden aprobaciones ni revisiones", () => {
     const r = { ...cero, gastos_pendientes: 3, cargas_a_revisar: 2, lecturas_a_revisar: 1, docs_vencidos: 1 };
     expect(construirAgenda(r, "consulta", 50).map((i) => i.clave)).toEqual(["docs-venc"]);
-    expect(construirAgenda(r, "operador", 50).map((i) => i.clave)).toEqual(["docs-venc", "gastos", "cargas", "lecturas", "prev"]);
+    // Las aprobaciones de gastos son de admin y gerente: al operador (que carga gastos pero no los aprueba) no se le piden.
+    expect(construirAgenda(r, "operador", 50).map((i) => i.clave)).toEqual(["docs-venc", "cargas", "lecturas", "prev"]);
+  });
+
+  it("las aprobaciones de gastos solo aparecen para admin y gerente", () => {
+    const r = { ...cero, gastos_pendientes: 2 };
+    for (const rol of ["admin", "gerente"] as const) expect(construirAgenda(r, rol).map((i) => i.clave)).toEqual(["gastos"]);
+    for (const rol of ["operador", "consulta", "chofer"] as const) expect(construirAgenda(r, rol)).toEqual([]);
   });
 
   it("el cumplimiento del preventivo solo aparece si está por debajo de 80 %", () => {

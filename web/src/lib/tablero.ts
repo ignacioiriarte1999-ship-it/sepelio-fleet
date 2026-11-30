@@ -13,10 +13,11 @@ const ORDEN: Record<TonoAgenda, number> = { mal: 0, aviso: 1, neutro: 2 };
 
 /**
  * «Para atender hoy»: lo que requiere una acción, de lo más urgente a lo informativo. Solo aparece lo que tiene cantidad > 0
- * y lo que el rol puede resolver (el rol «consulta» solo mira, así que no se le piden aprobaciones ni revisiones).
+ * y lo que el rol puede resolver: «consulta» solo mira (sin aprobaciones ni revisiones) y las aprobaciones de gastos son de admin y gerente.
  */
 export function construirAgenda(r: ResumenOperativo, rol: RolUsuario, cumplimientoPct: number | null = null): ItemAgenda[] {
   const puedeActuar = rol !== "consulta";
+  const puedeAprobar = rol === "admin" || rol === "gerente";
   const item = (clave: string, tono: TonoAgenda, cantidad: number, texto: string, href: string, valor = cantidad.toLocaleString("es-AR")): ItemAgenda | null =>
     cantidad > 0 ? { clave, tono, cantidad, texto, href, valor } : null;
   const items: (ItemAgenda | null)[] = [
@@ -26,7 +27,7 @@ export function construirAgenda(r: ResumenOperativo, rol: RolUsuario, cumplimien
     item("srv-hoy", "neutro", r.servicios_hoy, `${forma(r.servicios_hoy, "servicio programado", "servicios programados")} para hoy`, "/servicios?estado=programado"),
     item("docs-prox", "aviso", r.docs_por_vencer, `${forma(r.docs_por_vencer, "documento vence", "documentos vencen")} en los próximos 30 días`, "/vehiculos"),
     item("lic-prox", "aviso", r.licencias_por_vencer, `${forma(r.licencias_por_vencer, "licencia vence", "licencias vencen")} en los próximos 30 días`, "/choferes"),
-    puedeActuar ? item("gastos", "aviso", r.gastos_pendientes, `${forma(r.gastos_pendientes, "gasto espera", "gastos esperan")} aprobación`, "/gastos?estado=pendiente") : null,
+    puedeAprobar ? item("gastos", "aviso", r.gastos_pendientes, `${forma(r.gastos_pendientes, "gasto espera", "gastos esperan")} aprobación`, "/gastos?estado=pendiente") : null,
     puedeActuar ? item("cargas", "aviso", r.cargas_a_revisar, `${forma(r.cargas_a_revisar, "carga de combustible para revisar", "cargas de combustible para revisar")} (km sospechoso o litros mayores al tanque)`, "/combustible") : null,
     puedeActuar ? item("lecturas", "aviso", r.lecturas_a_revisar, forma(r.lecturas_a_revisar, "lectura de kilometraje para revisar", "lecturas de kilometraje para revisar"), "/vehiculos") : null,
     puedeActuar && cumplimientoPct !== null && cumplimientoPct < 80
