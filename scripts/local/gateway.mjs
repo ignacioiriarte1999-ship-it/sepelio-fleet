@@ -2,7 +2,16 @@
 // Sin dependencias: solo módulos de Node. Los datos viven en el Postgres local; la autenticación firma JWT con un secreto local.
 import http from "node:http";
 import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
 
+// Almacenamiento local de archivos (reemplaza a Supabase Storage solo en desarrollo). No aplica las políticas de Storage de la base.
+const RAIZ_ARCHIVOS = process.env.STORAGE_DIR ?? path.resolve(path.dirname(new URL(import.meta.url).pathname), "../../.tools/local-storage");
+const rutaArchivo = (bucketYRuta) => {
+  const destino = path.resolve(RAIZ_ARCHIVOS, decodeURIComponent(bucketYRuta));
+  if (!destino.startsWith(RAIZ_ARCHIVOS + path.sep)) throw new Error("ruta inválida");   // sin salirse de la carpeta
+  return destino;
+};
 const PUERTO = Number(process.env.GW_PORT ?? 54321);
 const REST = process.env.REST_URL ?? "http://127.0.0.1:54322";
 const SECRETO = process.env.JWT_SECRET;
@@ -77,7 +86,37 @@ http.createServer(async (req, res) => {
     }
     if (url.pathname === "/auth/v1/logout") { await cuerpoDe(req); return json(res, 204, null); }
     if (url.pathname.startsWith("/auth/v1/factors")) return json(res, 400, { code: 400, msg: "El segundo factor no está disponible en el entorno local" });
-    if (url.pathname.startsWith("/storage/v1/")) return json(res, 501, { statusCode: "501", error: "not_implemented", message: "El almacenamiento de archivos no está disponible en el entorno local" });
+    if (url.pathname.startsWith("/storage/v1/object/")) {
+      const resto = url.pathname.slice("/storage/v1/object/".length);
+      const sesionOk = () => { const p = verificar((req.headers.authorization ?? "").replace(/^Bearer /, "")); return p && (p.role === "authenticated" || p.role === "service_role"); };
+      if (req.method === "GET" && resto.startsWith("sign/")) {            // descarga con enlace firmado
+        const objeto = resto.slice("sign/".length);
+        const t = verificar(url.searchParams.get("token"));
+        if (!t || t.url !== decodeURIComponent(objeto)) return json(res, 400, { error: "InvalidJWT", message: "Enlace vencido o inválido" });
+        const f = rutaArchivo(objeto);
+        if (!fs.existsSync(f)) return json(res, 404, { error: "not_found", message: "Archivo inexistente" });
+        const nombre = url.searchParams.get("download");
+        const cab = { "content-type": fs.readFileSync(f + ".tipo", "utf8") };
+        if (nombre !== null) cab["content-disposition"] = `attachment; filename*=UTF-8''${encodeURIComponent(nombre || path.basename(f))}`;
+        res.writeHead(200, cab); return res.end(fs.readFileSync(f));
+      }
+      if (!sesionOk()) return json(res, 401, { error: "Unauthorized", message: "Sesión requerida" });
+      if (req.method === "POST" && resto.startsWith("sign/")) {           // crear enlace firmado
+        const objeto = resto.slice("sign/".length); await cuerpoDe(req);
+        if (!fs.existsSync(rutaArchivo(objeto))) return json(res, 400, { error: "not_found", message: "Object not found" });
+        const token = firmar({ url: decodeURIComponent(objeto) }, 300);
+        return json(res, 200, { signedURL: `/object/sign/${objeto}?token=${token}` });
+      }
+      if (req.method === "POST" || req.method === "PUT") {               // subir
+        const f = rutaArchivo(resto); const cuerpo = await cuerpoDe(req);
+        if (fs.existsSync(f) && req.headers["x-upsert"] !== "true" && req.method === "POST") return json(res, 409, { error: "Duplicate", message: "The resource already exists", statusCode: "409" });
+        fs.mkdirSync(path.dirname(f), { recursive: true });
+        fs.writeFileSync(f, cuerpo); fs.writeFileSync(f + ".tipo", req.headers["content-type"] ?? "application/octet-stream");
+        return json(res, 200, { Id: crypto.randomUUID(), Key: decodeURIComponent(resto) });
+      }
+      return json(res, 405, { message: "Método no soportado en el almacenamiento local" });
+    }
+    if (url.pathname.startsWith("/storage/v1/")) return json(res, 501, { statusCode: "501", error: "not_implemented", message: "Esta operación de almacenamiento no está disponible en el entorno local" });
     json(res, 404, { message: "No encontrado" });
   } catch (e) { json(res, 500, { message: String(e) }); }
 }).listen(PUERTO, "127.0.0.1", () => console.log(`Supabase local escuchando en http://127.0.0.1:${PUERTO}`));

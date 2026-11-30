@@ -26,7 +26,7 @@ La semilla también carga 5 vehículos y 3 choferes de ejemplo, y desactiva el s
 
 ## Limitaciones del entorno local
 - **Segundo factor (TOTP):** desactivado en local.
-- **Archivos adjuntos (Storage):** no disponibles; subir documentos o fotos falla con un mensaje claro.
+- **Archivos adjuntos (Storage):** funcionan con un almacenamiento simple en `.tools/local-storage` (subir, ver y descargar con enlace firmado). No aplica las políticas de acceso de Storage ni registra los objetos en la base: esas reglas se prueban recién en Supabase.
 - **Invitar usuarios por correo:** no hay correo; los usuarios nuevos se crean en la semilla.
 - **Correos y WhatsApp:** sin configurar, los envíos quedan en cola.
 
