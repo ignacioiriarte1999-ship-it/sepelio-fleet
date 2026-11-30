@@ -28,3 +28,15 @@ insert into public.vehiculos (patente, tipo, marca, modelo, anio, combustible, c
   ('AD789GH', 'traslado', 'Renault', 'Master', 2020, 'gasoil', 80),
   ('AE012IJ', 'camioneta', 'Toyota', 'Hilux', 2022, 'gasoil', 80),
   ('AF345KL', 'administrativo', 'Volkswagen', 'Voyage', 2018, 'nafta', 50);
+
+-- Proveedores y plan de mantenimiento de ejemplo (para completar los desplegables de órdenes y gastos).
+insert into public.proveedores (razon_social, cuit, tipo, contacto, telefono) values
+  ('Taller Sur', '30700000011', 'taller', 'Recepción', '11 5555-0101'),
+  ('Frenos del Oeste', '30700000028', 'taller', 'Ventas', '11 5555-0144'),
+  ('Estación Central', '30700000035', 'estacion', null, '11 5555-0190'),
+  ('Seguros del Plata', '30700000042', 'aseguradora', 'Cuentas', '11 5555-0177');
+insert into public.planes_mantenimiento (tipo_vehiculo, tarea, intervalo_km, intervalo_dias) values
+  ('funebre', 'Service general (aceite y filtros)', 10000, 180),
+  ('funebre', 'Revisión de frenos', 20000, 365);
+insert into public.planes_mantenimiento (vehiculo_id, tarea, intervalo_dias)
+  select id, 'Verificación técnica (VTV)', 365 from public.vehiculos where patente = 'AB123CD';

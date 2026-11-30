@@ -1,4 +1,5 @@
 import { Aviso, Boton, Campo, Seleccion, Titulo } from "@/components/ui";
+import { SelectoresGasto } from "@/components/SelectoresGasto";
 import { hoyAR } from "@/lib/fechas";
 import { exigirRol } from "@/lib/sesion";
 import { crearGasto } from "@/modules/gastos/actions";
@@ -18,11 +19,12 @@ export default async function NuevoGasto({ searchParams }: { searchParams: Promi
       <Titulo>Nuevo gasto</Titulo>
       <div className="mb-3"><Aviso error={q.error} /></div>
       <form action={crearGasto} encType="multipart/form-data" className="grid gap-4 sm:grid-cols-2">
-        <Seleccion label="Tipo" nombre="tipo_gasto" defecto={q.servicio ? "directo" : undefined} opciones={[["directo", "Directo (de un vehículo o servicio)"], ["general", "General (de la empresa, se distribuye)"]]} />
-        <Seleccion label="Categoría" nombre="categoria_id" opciones={categorias.map((c) => [c.id, `${c.nombre} (${c.tipo_default})`])} />
-        <Seleccion label="Vehículo (gastos directos)" nombre="vehiculo_id" opciones={[["", "—"], ...vehiculos.filter((v) => v.estado !== "baja").map((v): [string, string] => [v.id, v.patente])]} />
-        <Seleccion label="Servicio fúnebre (solo gastos directos)" nombre="servicio_id" defecto={servicios.some((s) => s.id === q.servicio) ? q.servicio : ""}
-          opciones={[["", "—"], ...servicios.map((s): [string, string] => [s.id, s.numero])]} />
+        <SelectoresGasto
+          tipoInicial="directo"
+          servicioInicial={servicios.some((x) => x.id === q.servicio) ? (q.servicio ?? "") : ""}
+          categorias={categorias.map((c) => ({ id: c.id, texto: c.nombre, tipo: c.tipo_default as "directo" | "general" }))}
+          vehiculos={vehiculos.filter((v) => v.estado !== "baja").map((v) => ({ id: v.id, texto: v.patente }))}
+          servicios={servicios.map((x) => ({ id: x.id, texto: x.numero }))} />
         <Campo label="Fecha" nombre="fecha" tipo="date" defecto={hoyAR()} requerido />
         <Campo label="Importe ($)" nombre="importe" tipo="number" modo="decimal" paso="0.01" requerido />
         <Seleccion label="Proveedor" nombre="proveedor_id" opciones={[["", "—"], ...proveedores.filter((p) => p.activo).map((p): [string, string] => [p.id, p.razon_social])]} />
