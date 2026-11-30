@@ -272,7 +272,8 @@ def test_storage_lectura_por_rol(db, esc):
                         ("chofer2", esc.u2), ("chofer1", esc.u1), ("consulta", esc.consulta)]:
         db.como(uid)
         veo[nombre] = db.uno("select count(*) from storage.objects")
-    assert veo == {"admin": 3, "gerente": 3, "operador": 2, "chofer2": 1, "chofer1": 0, "consulta": 0}
+    # consulta solo abre documentos de vehículos: no los de personas ni los comprobantes.
+    assert veo == {"admin": 3, "gerente": 3, "operador": 2, "chofer2": 1, "chofer1": 0, "consulta": 1}
 
 
 def test_storage_no_permite_borrar_ni_reemplazar(db, esc):
@@ -324,3 +325,23 @@ def test_archivos_sensibles_no_los_ve_el_operador_ni_consulta_ni_otros_choferes(
     assert visibles["admin"] == {normal, sensible} and visibles["gerente"] == {normal, sensible}
     assert visibles["operador"] == {normal}
     assert visibles["consulta"] == set() and visibles["chofer"] == set()
+
+
+def test_consulta_ve_solo_los_archivos_de_documentos_de_vehiculos(db, esc):
+    """Archivo del seguro de un vehículo: sí. Licencia de un chofer, comprobante de un gasto y archivo suelto: no."""
+    db.sistema()
+    h = "c" * 64
+    ins = ("insert into archivos (bucket,path,nombre_original,mime,bytes,sha256,clasificacion) "
+           "values (%s,%s,%s,'application/pdf',1000,%s,%s) returning id")
+    a_veh = db.uno(ins, ("documentos", f"vehiculos/{esc.v1}/seguro.pdf", "seguro.pdf", h, "normal"))
+    a_cho = db.uno(ins, ("documentos", f"choferes/{esc.c1}/lic.pdf", "lic.pdf", h, "sensible"))
+    a_gas = db.uno(ins, ("comprobantes", "gastos/x/ticket.pdf", "ticket.pdf", h, "normal"))
+    db.q("insert into documentos (vehiculo_id,tipo,vencimiento,archivo_id) values (%s,'seguro',current_date + 200,%s)", (str(esc.v1), str(a_veh)))
+    db.q("insert into documentos (chofer_id,tipo,vencimiento,archivo_id) values (%s,'licencia_conducir',current_date + 200,%s)", (str(esc.c1), str(a_cho)))
+    db.como(esc.consulta)
+    assert {r[0] for r in db.q("select id from archivos")} == {a_veh}
+    db.como(esc.operador)
+    assert {r[0] for r in db.q("select id from archivos")} == {a_veh, a_gas}      # sin lo sensible (migración 23)
+    db.como(esc.consulta)
+    e = db.savepoint_error("insert into archivos (bucket,path,mime,bytes,sha256) values ('documentos','vehiculos/x/n.pdf','application/pdf',10,%s)", (h,))
+    assert ecode(e) == "42501"                                                       # solo lectura
