@@ -18,3 +18,19 @@ describe("mensajeDeError · duplicados", () => {
     expect(mensajeDeError(dup("otro_uq"))).toBe("Ya existe un registro con esos datos.");
   });
 });
+
+describe("mensajeDeError · asignaciones", () => {
+  it("dice si el solapamiento es del vehículo o del chofer", () => {
+    const sol = (c: string) => ({ code: "23P01", message: `conflicting key value violates exclusion constraint "${c}"` });
+    expect(mensajeDeError(sol("asignaciones_vehiculo_sin_solape"))).toBe("El vehículo ya tiene una asignación que se superpone en ese horario.");
+    expect(mensajeDeError(sol("asignaciones_chofer_sin_solape"))).toBe("El chofer ya tiene una asignación que se superpone en ese horario.");
+    expect(mensajeDeError(sol("otra"))).toContain("el vehículo o el chofer están ocupados");
+  });
+  it("traduce el CHECK del km de la asignación y no deja pasar textos técnicos", () => {
+    const chk = (c: string) => ({ code: "23514", message: `new row for relation "asignaciones" violates check constraint "${c}"` });
+    expect(mensajeDeError(chk("asignaciones_km_ck"))).toBe("El km de llegada no puede ser menor al km de salida.");
+    expect(mensajeDeError(chk("otro_ck"))).not.toMatch(/constraint|relation/);
+    // Los mensajes en español de los triggers (también 23514) se conservan.
+    expect(mensajeDeError({ code: "23514", message: "Kilometraje inconsistente: 100 km es menor a la lectura anterior (500 km)" })).toBe("Kilometraje inconsistente: 100 km es menor a la lectura anterior (500 km)");
+  });
+});

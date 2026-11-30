@@ -37,6 +37,10 @@ export async function cerrarAsignacion(id: string, formData: FormData) {
   const p = cerrarSchema.safeParse(Object.fromEntries(formData));
   if (!p.success) fallar(ruta, primerError(p.error));
   const supabase = await createClient();
+  // Mensaje claro antes de ir a la base: el km de llegada no puede ser menor al de salida.
+  const { data: act } = await supabase.from("asignaciones").select("km_inicio").eq("id", id).maybeSingle();
+  const kmSalida = (act as { km_inicio: number | null } | null)?.km_inicio;
+  if (kmSalida != null && p.data.km < kmSalida) fallar(ruta, `El km de llegada (${p.data.km.toLocaleString("es-AR")}) no puede ser menor al km de salida (${kmSalida.toLocaleString("es-AR")}).`);
   const { error } = await supabase.rpc("cerrar_asignacion", { p_request_id: randomUUID(), p_id: id, p_km_fin: p.data.km });
   if (error) fallar(ruta, mensajeDeError(error));
   revalidatePath("/asignaciones");

@@ -29,13 +29,32 @@ export function duplicado(mensaje: string): string {
   return campo ? `Ya existe un registro con ${campo} que ingresaste.` : "Ya existe un registro con esos datos.";
 }
 
+/** Restricciones CHECK conocidas (las de los triggers ya traen su propio mensaje en español). */
+const CHECKS: [RegExp, string][] = [
+  [/asignaciones_km_ck/, "El km de llegada no puede ser menor al km de salida."],
+];
+export function chequeo(mensaje: string): string {
+  const conocido = CHECKS.find(([re]) => re.test(mensaje))?.[1];
+  if (conocido) return conocido;
+  // Un CHECK sin traducción no debe mostrar el texto técnico de Postgres.
+  return /violates check constraint/.test(mensaje) ? "Hay un dato fuera de lo permitido: revisá los valores ingresados." : mensaje.split("\n")[0] ?? "Datos inválidos";
+}
+
+/** Qué se superpone en una asignación (el nombre de la restricción viene en el mensaje de Postgres). */
+export function solapamiento(mensaje: string): string {
+  if (/asignaciones_vehiculo_sin_solape/.test(mensaje)) return "El vehículo ya tiene una asignación que se superpone en ese horario.";
+  if (/asignaciones_chofer_sin_solape/.test(mensaje)) return "El chofer ya tiene una asignación que se superpone en ese horario.";
+  return "Ya hay una asignación que se superpone en ese horario (el vehículo o el chofer están ocupados).";
+}
+
 /** Traduce errores de Postgres. Los triggers de la BD ya devuelven mensajes en español. */
 export function mensajeDeError(e: ErrorBD): string {
   switch (e.code) {
     case "23505": return duplicado(e.message);
     case "42501": return e.message.includes("row-level security") || e.message.includes("permission denied")
       ? "No tenés permiso para esta operación." : e.message;
-    case "23P01": return "Ya hay una asignación que se superpone en ese horario (el vehículo o el chofer están ocupados).";
+    case "23P01": return solapamiento(e.message);
+    case "23514": return chequeo(e.message);
     case "23503": return "El registro relacionado no existe o está en uso.";
     default: return e.message.split("\n")[0] ?? "Error inesperado";
   }
