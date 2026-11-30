@@ -27,7 +27,7 @@ export default async function AsignacionesPage({ searchParams }: { searchParams:
           <thead><tr className="border-b border-black/15 dark:border-white/20"><th className="py-2">Vehículo</th><th>Chofer</th><th>Tipo</th><th>Inicio</th><th>Fin</th><th>Estado</th></tr></thead>
           <tbody>
             {lista.map((a) => (
-              <tr key={a.id} className="border-b border-black/5 dark:border-white/10">
+              <tr key={a.id} className="fila-enlace border-b border-black/5 dark:border-white/10">
                 <td className="py-2 font-medium"><Link href={`/asignaciones/${a.id}`} className="underline">{a.vehiculos?.patente ?? "—"}</Link></td>
                 <td>{a.choferes ? `${a.choferes.apellido}, ${a.choferes.nombre}` : "—"}</td>
                 <td>{a.tipo}</td><td>{formatoFechaHora(a.inicio)}</td><td>{formatoFechaHora(a.fin)}</td>

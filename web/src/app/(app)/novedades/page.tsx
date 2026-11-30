@@ -26,7 +26,7 @@ export default async function NovedadesPage({ searchParams }: { searchParams: Pr
           <thead><tr className="border-b border-black/15 dark:border-white/20"><th className="py-2">Fecha</th><th>Vehículo</th><th>Tipo</th><th>Descripción</th><th>Severidad</th><th>Estado</th></tr></thead>
           <tbody>
             {lista.map((n) => (
-              <tr key={n.id} className="border-b border-black/5 dark:border-white/10">
+              <tr key={n.id} className="fila-enlace border-b border-black/5 dark:border-white/10">
                 <td className="py-2">{formatoFechaHora(n.fecha_hora)}</td>
                 <td className="font-medium">{n.vehiculos?.patente}</td><td>{n.tipo}</td>
                 <td className="max-w-64 truncate"><Link href={`/novedades/${n.id}`} className="underline">{n.descripcion}</Link></td>

@@ -20,13 +20,13 @@ export default async function CombustiblePage({ searchParams }: { searchParams: 
       <div className="mb-3"><Aviso ok={q.ok} error={q.error} /></div>
       <div className="overflow-x-auto">
         <table className="w-full text-left text-sm">
-          <thead><tr className="border-b border-black/15 dark:border-white/20"><th className="py-2">Fecha</th><th>Vehículo</th><th>Chofer</th><th>Litros</th><th>Importe</th><th>Km</th><th></th></tr></thead>
+          <thead><tr className="border-b border-black/15 dark:border-white/20"><th className="py-2">Fecha</th><th>Vehículo</th><th className="hidden sm:table-cell">Chofer</th><th>Litros</th><th>Importe</th><th>Km</th><th></th></tr></thead>
           <tbody>
             {cargas.map((c) => (
               <tr key={c.id} className="border-b border-black/5 align-top dark:border-white/10">
                 <td className="py-2">{formatoFechaHora(c.fecha_hora)}</td>
                 <td className="font-medium">{c.vehiculos?.patente ?? "—"}</td>
-                <td>{c.choferes ? `${c.choferes.apellido}, ${c.choferes.nombre}` : "—"}</td>
+                <td className="hidden sm:table-cell">{c.choferes ? `${c.choferes.apellido}, ${c.choferes.nombre}` : "—"}</td>
                 <td>{c.litros} {c.tanque_lleno && <Insignia tono="neutro">lleno</Insignia>}</td>
                 <td>${c.importe_total.toLocaleString("es-AR")}</td>
                 <td>{c.km.toLocaleString("es-AR")} {c.requiere_revision && <span title={c.motivo_revision ?? ""}><Insignia tono="aviso">revisar</Insignia></span>}</td>

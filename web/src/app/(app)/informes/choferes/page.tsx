@@ -1,4 +1,4 @@
-import { Aviso, Titulo } from "@/components/ui";
+import { Aviso, Titulo, botonPrincipal } from "@/components/ui";
 import { BotonImprimir } from "@/components/BotonImprimir";
 import { hoyAR } from "@/lib/fechas";
 import { mesDe, moneda, rangoMeses } from "@/lib/kpi";
@@ -20,7 +20,7 @@ export default async function InformeChoferesPage({ searchParams }: { searchPara
       <form className="no-print mb-4 flex flex-wrap items-end gap-3 text-sm">
         <label className="flex flex-col gap-1">Desde<input name="desde" type="month" defaultValue={d} className="rounded border border-black/20 bg-transparent px-2 py-1 dark:border-white/25" /></label>
         <label className="flex flex-col gap-1">Hasta<input name="hasta" type="month" defaultValue={h} className="rounded border border-black/20 bg-transparent px-2 py-1 dark:border-white/25" /></label>
-        <button className="rounded bg-[var(--acento)] px-3 py-1.5 text-white">Ver</button>
+        <button className={botonPrincipal}>Ver</button>
       </form>
       {error && <Aviso error={error} />}
       <table className="w-full text-left text-sm">

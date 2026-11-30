@@ -22,7 +22,7 @@ export default async function VehiculosPage({ searchParams }: { searchParams: Pr
           <thead><tr className="border-b border-black/15 dark:border-white/20"><th className="py-2">Patente</th><th>Tipo</th><th>Unidad</th><th>Km</th><th>Estado</th></tr></thead>
           <tbody>
             {vehiculos.map((v) => (
-              <tr key={v.id} className="border-b border-black/5 dark:border-white/10">
+              <tr key={v.id} className="fila-enlace border-b border-black/5 dark:border-white/10">
                 <td className="py-2 font-medium"><Link href={`/vehiculos/${v.id}`} className="underline">{v.patente}</Link></td>
                 <td>{tipoTxt[v.tipo]}</td><td>{v.marca} {v.modelo}</td>
                 <td>{v.km_actual.toLocaleString("es-AR")}</td>

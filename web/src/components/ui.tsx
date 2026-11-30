@@ -38,8 +38,8 @@ export function Boton({ children, peligro }: { children: ReactNode; peligro?: bo
   return (
     <button
       className={peligro
-        ? "min-h-9 rounded-[var(--radio)] border border-[var(--peligro)] bg-transparent px-3.5 py-1.5 text-sm font-medium text-[var(--peligro)] hover:bg-[var(--peligro-fondo)]"
-        : "min-h-9 rounded-[var(--radio)] bg-[var(--acento)] px-3.5 py-1.5 text-sm font-medium text-[var(--sobre-acento)] hover:bg-[var(--acento-2)]"}
+        ? "min-h-11 rounded-[var(--radio)] border border-[var(--peligro)] md:min-h-9 bg-transparent px-3.5 py-1.5 text-sm font-medium text-[var(--peligro)] hover:bg-[var(--peligro-fondo)]"
+        : "min-h-11 rounded-[var(--radio)] bg-[var(--acento)] md:min-h-9 px-3.5 py-1.5 text-sm font-medium text-[var(--sobre-acento)] hover:bg-[var(--acento-2)]"}
     >
       {children}
     </button>
@@ -82,6 +82,9 @@ export function Seccion({ titulo, children, accion }: { titulo: string; children
 
 /** Botón secundario (contorno) para enlaces de acción. */
 /** Acción principal de una pantalla (alta de un registro): relleno de color de marca. */
-export const enlacePrincipal = "boton-principal inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radio)] bg-[var(--acento)] px-3.5 py-1.5 text-sm font-medium hover:bg-[var(--acento-2)]";
+export const enlacePrincipal = "boton-principal inline-flex min-h-11 items-center md:min-h-9 gap-1.5 rounded-[var(--radio)] bg-[var(--acento)] px-3.5 py-1.5 text-sm font-medium hover:bg-[var(--acento-2)]";
 
-export const enlace = "inline-flex min-h-9 items-center rounded-[var(--radio)] border border-[var(--linea-fuerte)] bg-[var(--superficie)] px-3 py-1.5 text-sm font-medium hover:bg-[var(--superficie-2)]";
+/** Botón principal para formularios sueltos (misma altura táctil que `Boton`). */
+export const botonPrincipal = "min-h-11 rounded-[var(--radio)] bg-[var(--acento)] px-3.5 py-1.5 text-sm font-medium text-[var(--sobre-acento)] hover:bg-[var(--acento-2)] md:min-h-9";
+
+export const enlace = "inline-flex min-h-11 items-center md:min-h-9 rounded-[var(--radio)] border border-[var(--linea-fuerte)] bg-[var(--superficie)] px-3 py-1.5 text-sm font-medium hover:bg-[var(--superficie-2)]";

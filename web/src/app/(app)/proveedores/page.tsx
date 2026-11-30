@@ -21,7 +21,7 @@ export default async function ProveedoresPage({ searchParams }: { searchParams: 
           <thead><tr className="border-b border-black/15 dark:border-white/20"><th className="py-2">Razón social</th><th>Tipo</th><th>CUIT</th><th>Contacto</th><th>Estado</th></tr></thead>
           <tbody>
             {lista.map((p) => (
-              <tr key={p.id} className="border-b border-black/5 dark:border-white/10">
+              <tr key={p.id} className="fila-enlace border-b border-black/5 dark:border-white/10">
                 <td className="py-2"><Link href={`/proveedores/${p.id}`} className="underline">{p.razon_social}</Link></td>
                 <td>{tipoTxt[p.tipo]}</td><td>{p.cuit ?? "—"}</td><td>{p.contacto ?? "—"}</td>
                 <td><Insignia tono={p.activo ? "ok" : "neutro"}>{p.activo ? "activo" : "inactivo"}</Insignia></td>

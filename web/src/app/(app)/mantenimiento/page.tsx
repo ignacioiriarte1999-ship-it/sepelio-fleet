@@ -22,7 +22,7 @@ export default async function MantenimientoPage({ searchParams }: { searchParams
           <thead><tr className="border-b border-black/15 dark:border-white/20"><th className="py-2">Vehículo</th><th>Tipo</th><th>Descripción</th><th>Ingreso</th><th>Egreso</th><th>Total</th><th>Estado</th></tr></thead>
           <tbody>
             {ordenes.map((o) => (
-              <tr key={o.id} className="border-b border-black/5 dark:border-white/10">
+              <tr key={o.id} className="fila-enlace border-b border-black/5 dark:border-white/10">
                 <td className="py-2 font-medium"><Link href={`/mantenimiento/${o.id}`} className="underline">{o.vehiculos?.patente ?? "—"}</Link></td>
                 <td>{o.tipo}</td><td className="max-w-64 truncate">{o.descripcion}</td>
                 <td>{formatoFecha(o.fecha_ingreso)}</td><td>{formatoFecha(o.fecha_egreso)}</td>

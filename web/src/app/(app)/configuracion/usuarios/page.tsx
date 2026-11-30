@@ -1,4 +1,4 @@
-import { Aviso, Titulo } from "@/components/ui";
+import { Aviso, Titulo, botonPrincipal } from "@/components/ui";
 import { exigirRol } from "@/lib/sesion";
 import { createClient } from "@/lib/supabase/server";
 import { actualizarUsuario } from "@/modules/configuracion/actions";
@@ -27,7 +27,7 @@ export default async function UsuariosPage({ searchParams }: { searchParams: Pro
                 {ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
               </select>
               <label className="flex items-center gap-1"><input type="checkbox" name="activo" defaultChecked={p.activo} /> activo</label>
-              <button className="rounded bg-[var(--acento)] px-3 py-1 text-white">Guardar</button>
+              <button className={botonPrincipal}>Guardar</button>
             </form>
           </li>
         ))}

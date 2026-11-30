@@ -28,7 +28,7 @@ export default async function ServiciosPage({ searchParams }: { searchParams: Pr
           <thead><tr className="border-b border-black/15 dark:border-white/20"><th className="py-2">Número</th><th>Tipo</th><th>Inicio</th><th>Origen → destino</th><th>Estado</th></tr></thead>
           <tbody>
             {lista.map((s) => (
-              <tr key={s.id} className="border-b border-black/5 dark:border-white/10">
+              <tr key={s.id} className="fila-enlace border-b border-black/5 dark:border-white/10">
                 <td className="py-2 font-medium"><Link href={`/servicios/${s.id}`} className="underline">{s.numero}</Link></td>
                 <td>{tipoTxt[s.tipo]}</td><td>{formatoFechaHora(s.inicio)}</td>
                 <td className="max-w-64 truncate">{[s.origen, s.destino].filter(Boolean).join(" → ") || "—"}</td>

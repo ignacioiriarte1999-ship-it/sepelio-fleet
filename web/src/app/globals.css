@@ -105,7 +105,23 @@ main thead th {
 }
 main tbody td { padding: 0.6rem 0.75rem 0.6rem 0; border-bottom: 1px solid var(--linea); vertical-align: middle; }
 main tbody tr:hover td { background: color-mix(in srgb, var(--superficie-2) 55%, transparent); }
+main thead th:last-child, main tbody td:last-child { padding-right: 0; }
 main tbody tr:last-child td { border-bottom-color: var(--linea-fuerte); }
+
+/* Listados: todo el renglón se puede tocar (cada fila tiene un solo enlace principal). */
+main tbody tr.fila-enlace { position: relative; }
+main tbody tr.fila-enlace a::after { content: ""; position: absolute; inset: 0; }
+
+/* Tablas anchas de informes en pantallas chicas: la primera columna (qué vehículo o servicio es) queda fija al deslizar. */
+@media (max-width: 767px) {
+  main table.tabla-fija th:first-child, main table.tabla-fija td:first-child { position: sticky; left: 0; z-index: 1; background: var(--papel); padding-right: .75rem; }
+  main table.tabla-fija tbody tr:hover td:first-child { background: color-mix(in srgb, var(--superficie-2) 55%, var(--papel)); }
+}
+
+/* Objetivos táctiles de 44 px en celular y pantallas táctiles. */
+@media (pointer: coarse), (max-width: 767px) {
+  main button, main input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), main select { min-height: 2.75rem; }
+}
 
 /* Listas de apoyo y separadores */
 hr { border-color: var(--linea); }

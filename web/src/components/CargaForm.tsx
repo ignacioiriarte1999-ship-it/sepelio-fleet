@@ -113,7 +113,7 @@ export function CargaForm({ usuarioId, esChofer, fechaInicial, vehiculos, chofer
       {enEspera.length > 0 && (
         <section className="space-y-2 text-sm"><h2 className="font-semibold">Pendientes de envío ({enEspera.length})</h2>
           <ul className="space-y-1">{enEspera.map((i) => <li key={i.id}>{etiqueta[i.datos.vehiculo_id ?? ""] ?? "Vehículo"} · {i.datos.litros} L · {i.datos.km} km</li>)}</ul>
-          <button type="button" onClick={() => void sincronizar()} className="rounded border border-black/20 px-3 py-1.5 dark:border-white/25">Reintentar ahora</button></section>
+          <button type="button" onClick={() => void sincronizar()} className="min-h-11 rounded-[var(--radio)] border border-[var(--linea-fuerte)] px-3 py-1.5 md:min-h-9">Reintentar ahora</button></section>
       )}
       {rechazadas.length > 0 && (
         <section className="space-y-2 text-sm"><h2 className="font-semibold text-red-700 dark:text-red-300">Rechazadas por el sistema ({rechazadas.length})</h2>

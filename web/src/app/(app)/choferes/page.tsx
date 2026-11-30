@@ -25,7 +25,7 @@ export default async function ChoferesPage({ searchParams }: { searchParams: Pro
             {lista.map((c) => {
               const est = estadoVencimiento(c.licencia_vencimiento, hoy);
               return (
-                <tr key={c.id} className="border-b border-black/5 dark:border-white/10">
+                <tr key={c.id} className="fila-enlace border-b border-black/5 dark:border-white/10">
                   <td className="py-2"><Link href={`/choferes/${c.id}`} className="underline">{c.apellido}, {c.nombre}</Link></td>
                   <td>{c.legajo ?? "—"}</td>
                   <td><Insignia tono={tono[est]}>{texto[est]}</Insignia></td>
