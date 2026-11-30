@@ -307,3 +307,20 @@ def test_chofer_ve_el_vehiculo_de_sus_asignaciones_cerradas_pero_no_sus_lecturas
     assert v3 not in {r[0] for r in db.q("select vehiculo_id from lecturas_odometro")}
     db.como(esc.u2)
     assert v3 not in {r[0] for r in db.q("select id from vehiculos")}
+
+
+def test_archivos_sensibles_no_los_ve_el_operador_ni_consulta_ni_otros_choferes(db, esc):
+    """Metadatos de archivos de personas: admin y gerente; el operador solo los normales; el chofer, lo que él subió."""
+    db.sistema()
+    h = "a" * 64
+    ins = ("insert into archivos (bucket,path,nombre_original,mime,bytes,sha256,clasificacion) "
+           "values ('documentos',%s,%s,'application/pdf',1000,%s,%s) returning id")
+    normal = db.uno(ins, ("vehiculos/x/seguro.pdf", "seguro.pdf", h, "normal"))
+    sensible = db.uno(ins, ("choferes/x/licencia-perez.pdf", "licencia-perez.pdf", h, "sensible"))
+    visibles = {}
+    for nombre, uid in [("admin", esc.admin), ("gerente", esc.gerente), ("operador", esc.operador), ("consulta", esc.consulta), ("chofer", esc.u1)]:
+        db.como(uid)
+        visibles[nombre] = {r[0] for r in db.q("select id from archivos")}
+    assert visibles["admin"] == {normal, sensible} and visibles["gerente"] == {normal, sensible}
+    assert visibles["operador"] == {normal}
+    assert visibles["consulta"] == set() and visibles["chofer"] == set()
