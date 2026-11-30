@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Aviso, Insignia, Titulo, enlace } from "@/components/ui";
+import { Aviso, Insignia, Titulo, enlace, enlacePrincipal } from "@/components/ui";
 import { ESCRITURA_FLOTA, LECTURA_FLOTA, puede } from "@/lib/permisos";
 import { exigirRol } from "@/lib/sesion";
 import { listarProveedores } from "@/modules/proveedores/queries";
@@ -14,7 +14,7 @@ export default async function ProveedoresPage({ searchParams }: { searchParams: 
   const lista = await listarProveedores();
   return (
     <>
-      <Titulo accion={puede(perfil.rol, ESCRITURA_FLOTA) ? <Link href="/proveedores/nuevo" className={enlace}>Nuevo proveedor</Link> : null}>Proveedores</Titulo>
+      <Titulo accion={puede(perfil.rol, ESCRITURA_FLOTA) ? <Link href="/proveedores/nuevo" className={enlacePrincipal}>Nuevo proveedor</Link> : null}>Proveedores</Titulo>
       <div className="mb-3"><Aviso ok={q.ok} error={q.error} /></div>
       <div className="overflow-x-auto">
         <table className="w-full text-left text-sm">

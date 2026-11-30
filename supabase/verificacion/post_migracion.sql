@@ -13,7 +13,7 @@ tablas as (
    where n.nspname = 'public' and c.relkind = 'r'
 ),
 permitidas_a_usuarios as (
-  select unnest(array['mi_rol','es_rol','mi_chofer_id','chofer_ve_vehiculo','chofer_opera_vehiculo','chofer_ve_servicio',
+  select unnest(array['mi_rol','es_rol','mi_chofer_id','chofer_ve_vehiculo','chofer_tuvo_vehiculo','chofer_opera_vehiculo','chofer_ve_servicio',
     'verificar_cadena_auditoria_admin','registrar_carga','guardar_whatsapp','whatsapp_habilitado','hoy_ar','mfa_obligatorio',
     'huerfanos_storage','km_recorridos','informe_flota','informe_servicios','resumen_operativo','cumplimiento_preventivo',
     'novedades_por_chofer','iniciar_asignacion','cerrar_asignacion','cancelar_asignacion','distribuir_gasto',

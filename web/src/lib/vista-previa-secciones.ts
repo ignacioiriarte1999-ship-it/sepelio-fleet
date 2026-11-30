@@ -31,10 +31,57 @@ export const SECCIONES: Record<string, SeccionMuestra> = {
     filas: [["Documentos del vehículo", "30 días", "Aviso y correo", ["Activa", "ok"]], ["Licencia de conducir", "30 días", "Aviso y correo", ["Activa", "ok"]], ["Mantenimiento preventivo", "500 km", "Aviso", ["Activa", "ok"]]] },
 };
 
+export interface CampoMuestra { label: string; nombre: string; tipo?: "text" | "number" | "date" | "datetime-local" | "email" | "select" | "textarea"; opciones?: string[]; requerido?: boolean; ayuda?: string; ancho?: boolean }
+export interface FormularioMuestra { titulo: string; boton: string; guardar: string; campos: CampoMuestra[]; nota?: string }
+const MEDIOS = ["Efectivo", "Tarjeta", "Cuenta corriente", "Transferencia", "Otro"];
+const VEH = ["AB123CD · Mercedes-Benz Sprinter", "AC456EF · Ford Transit", "AD789GH · Renault Master", "AE012IJ · Toyota Hilux"];
+
+/** Los mismos campos que los formularios reales, con opciones de muestra. */
+export const FORMULARIOS: Record<string, FormularioMuestra> = {
+  combustible: { titulo: "Registrar carga", boton: "Registrar carga", guardar: "Registrar carga", nota: "Si no hay señal, la carga se guarda en este dispositivo y se envía sola al reconectar.", campos: [
+    { label: "Vehículo", nombre: "vehiculo", tipo: "select", opciones: VEH, ancho: true }, { label: "Fecha y hora", nombre: "fecha", tipo: "datetime-local", requerido: true },
+    { label: "Kilometraje del tablero", nombre: "km", tipo: "number", requerido: true, ayuda: "Debe ser igual o mayor al último registrado" },
+    { label: "Litros", nombre: "litros", tipo: "number", requerido: true }, { label: "Importe total ($)", nombre: "importe", tipo: "number", requerido: true },
+    { label: "Medio de pago", nombre: "medio", tipo: "select", opciones: ["—", ...MEDIOS] }, { label: "Nº de comprobante", nombre: "comprobante" }] },
+  mantenimiento: { titulo: "Nueva orden de mantenimiento", boton: "Nueva orden", guardar: "Crear orden", campos: [
+    { label: "Vehículo", nombre: "vehiculo", tipo: "select", opciones: VEH }, { label: "Tipo", nombre: "tipo", tipo: "select", opciones: ["Preventivo", "Correctivo"] },
+    { label: "Fecha de ingreso", nombre: "fecha", tipo: "date", requerido: true }, { label: "Km al ingreso", nombre: "km", tipo: "number" },
+    { label: "Descripción del trabajo", nombre: "descripcion", tipo: "textarea", requerido: true, ancho: true },
+    { label: "Taller", nombre: "taller", tipo: "select", opciones: ["—", "Taller Sur", "Frenos del Oeste"] }, { label: "Plan que cumple", nombre: "plan", tipo: "select", opciones: ["—", "Service 10.000 km", "Revisión de frenos"] },
+    { label: "Mano de obra ($)", nombre: "mano_obra", tipo: "number" }, { label: "Repuestos ($)", nombre: "repuestos", tipo: "number" }] },
+  novedades: { titulo: "Reportar novedad", boton: "Reportar novedad", guardar: "Registrar novedad", campos: [
+    { label: "Vehículo", nombre: "vehiculo", tipo: "select", opciones: VEH, ancho: true }, { label: "Tipo", nombre: "tipo", tipo: "select", opciones: ["Falla", "Siniestro", "Multa", "Incidente", "Observación"] },
+    { label: "Severidad", nombre: "severidad", tipo: "select", opciones: ["Baja", "Media", "Alta", "Crítica"] }, { label: "Fecha y hora", nombre: "fecha", tipo: "datetime-local", requerido: true },
+    { label: "Km del tablero (opcional)", nombre: "km", tipo: "number" }, { label: "Descripción", nombre: "descripcion", tipo: "textarea", requerido: true, ancho: true }] },
+  proveedores: { titulo: "Nuevo proveedor", boton: "Nuevo proveedor", guardar: "Guardar", campos: [
+    { label: "Razón social", nombre: "razon", requerido: true }, { label: "CUIT", nombre: "cuit" }, { label: "Tipo", nombre: "tipo", tipo: "select", opciones: ["Taller", "Estación de servicio", "Otro"] },
+    { label: "Contacto", nombre: "contacto" }, { label: "Teléfono", nombre: "telefono" }, { label: "Correo", nombre: "correo", tipo: "email" }] },
+  gastos: { titulo: "Nuevo gasto", boton: "Nuevo gasto", guardar: "Registrar gasto", campos: [
+    { label: "Tipo", nombre: "tipo", tipo: "select", opciones: ["Directo", "General"] }, { label: "Categoría", nombre: "categoria", tipo: "select", opciones: ["Peajes", "Seguro", "Lavado", "Patente", "Otro"] },
+    { label: "Vehículo (gastos directos)", nombre: "vehiculo", tipo: "select", opciones: ["—", ...VEH] }, { label: "Servicio fúnebre (solo gastos directos)", nombre: "servicio", tipo: "select", opciones: ["—", "S-2026-0412", "S-2026-0411"] },
+    { label: "Fecha", nombre: "fecha", tipo: "date", requerido: true }, { label: "Importe ($)", nombre: "importe", tipo: "number", requerido: true },
+    { label: "Proveedor", nombre: "proveedor", tipo: "select", opciones: ["—", "Taller Sur", "Estación Central"] }, { label: "Descripción", nombre: "descripcion", requerido: true },
+    { label: "Nº de comprobante", nombre: "comprobante" }] },
+  servicios: { titulo: "Nuevo servicio", boton: "Nuevo servicio", guardar: "Crear servicio", nota: "Solo datos operativos: no escribas nombres de personas.", campos: [
+    { label: "Número de servicio", nombre: "numero", requerido: true }, { label: "Tipo", nombre: "tipo", tipo: "select", opciones: ["Inhumación", "Cremación", "Traslado", "Velatorio", "Otro"] },
+    { label: "Inicio", nombre: "inicio", tipo: "datetime-local", requerido: true }, { label: "Fin previsto", nombre: "fin", tipo: "datetime-local" },
+    { label: "Origen", nombre: "origen" }, { label: "Destino", nombre: "destino" }, { label: "Observaciones", nombre: "observaciones", tipo: "textarea", ancho: true }] },
+  asignaciones: { titulo: "Nueva asignación", boton: "Nueva asignación", guardar: "Crear asignación", nota: "El sistema rechaza solapamientos, vehículos no disponibles, choferes inactivos o con licencia vencida.", campos: [
+    { label: "Vehículo (solo activos)", nombre: "vehiculo", tipo: "select", opciones: VEH }, { label: "Chofer (solo activos)", nombre: "chofer", tipo: "select", opciones: ["Benítez, Lucía", "Funes, Darío", "Pereyra, Marcos"] },
+    { label: "Tipo", nombre: "tipo", tipo: "select", opciones: ["Servicio", "Traslado", "Administrativo", "Custodia permanente"] }, { label: "Servicio fúnebre (opcional)", nombre: "servicio", tipo: "select", opciones: ["— sin servicio —", "S-2026-0412"] },
+    { label: "Inicio", nombre: "inicio", tipo: "datetime-local", requerido: true }, { label: "Fin previsto", nombre: "fin", tipo: "datetime-local", ayuda: "Vacío = sin fin definido (ocupa la unidad hasta cerrarla)" },
+    { label: "Observaciones", nombre: "obs", ancho: true }] },
+  choferes: { titulo: "Nuevo chofer", boton: "Nuevo chofer", guardar: "Guardar", campos: [
+    { label: "Nombre", nombre: "nombre", requerido: true }, { label: "Apellido", nombre: "apellido", requerido: true }, { label: "Legajo", nombre: "legajo" }, { label: "Fecha de ingreso", nombre: "ingreso", tipo: "date" },
+    { label: "Categoría de licencia", nombre: "cat" }, { label: "Nº de licencia", nombre: "nro" }, { label: "Vencimiento de la licencia", nombre: "venc", tipo: "date" },
+    { label: "Estado", nombre: "estado", tipo: "select", opciones: ["Activo", "Inactivo"] }] },
+};
+
 /** href real de la navegación → ruta de la vista previa. */
 export const slugDe = (href: string) => href.replace(/^\//, "").replace(/\//g, "-");
 export const rutaPrevia = (href: string) => {
-  const mapa: Record<string, string> = { "/": "/vista-previa", "/vehiculos": "/vista-previa/listado", "/vehiculos/nuevo": "/vista-previa/formulario" };
+  const mapa: Record<string, string> = { "/": "/vista-previa", "/vehiculos": "/vista-previa/listado", "/vehiculos/nuevo": "/vista-previa/formulario",
+    "/combustible/nueva": "/vista-previa/combustible/nuevo", "/novedades/nueva": "/vista-previa/novedades/nuevo" };
   if (mapa[href]) return mapa[href];
   return SECCIONES[slugDe(href)] ? `/vista-previa/${slugDe(href)}` : undefined;
 };

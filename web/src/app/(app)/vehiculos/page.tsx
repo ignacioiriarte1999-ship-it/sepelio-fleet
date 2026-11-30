@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Aviso, Insignia, Titulo, enlace } from "@/components/ui";
+import { Aviso, Insignia, Titulo, enlace, enlacePrincipal } from "@/components/ui";
 import { ESCRITURA_FLOTA, LECTURA_FLOTA, puede } from "@/lib/permisos";
 import { exigirRol } from "@/lib/sesion";
 import { listarVehiculos } from "@/modules/vehiculos/queries";
@@ -15,7 +15,7 @@ export default async function VehiculosPage({ searchParams }: { searchParams: Pr
   const vehiculos = await listarVehiculos();
   return (
     <>
-      <Titulo accion={puede(perfil.rol, ESCRITURA_FLOTA) ? <Link href="/vehiculos/nuevo" className={enlace}>Nuevo vehículo</Link> : null}>Vehículos</Titulo>
+      <Titulo accion={puede(perfil.rol, ESCRITURA_FLOTA) ? <Link href="/vehiculos/nuevo" className={enlacePrincipal}>Nuevo vehículo</Link> : null}>Vehículos</Titulo>
       <div className="mb-3"><Aviso ok={q.ok} error={q.error} /></div>
       <div className="overflow-x-auto">
         <table className="w-full text-left text-sm">

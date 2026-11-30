@@ -1,8 +1,9 @@
 import { notFound } from "next/navigation";
 import { PrevistaShell } from "@/components/previa/PrevistaShell";
-import { Insignia, Titulo } from "@/components/ui";
+import Link from "next/link";
+import { Insignia, Titulo, enlacePrincipal } from "@/components/ui";
 import { exigirDesarrollo, rolDe } from "@/lib/vista-previa";
-import { SECCIONES } from "@/lib/vista-previa-secciones";
+import { FORMULARIOS, SECCIONES } from "@/lib/vista-previa-secciones";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +15,7 @@ export default async function PreviaSeccion({ params, searchParams }: { params: 
   const rol = rolDe((await searchParams).rol);
   return (
     <PrevistaShell rol={rol} ruta={`/vista-previa/${seccion}`}>
-      <Titulo>{s.titulo}</Titulo>
+      <Titulo accion={FORMULARIOS[seccion] ? <Link href={`/vista-previa/${seccion}/nuevo`} className={enlacePrincipal}>{FORMULARIOS[seccion].boton}</Link> : null}>{s.titulo}</Titulo>
       <p className="mb-5 text-sm text-[var(--tinta-2)]">{s.nota} Datos de muestra.</p>
       <div className="overflow-x-auto">
         <table>

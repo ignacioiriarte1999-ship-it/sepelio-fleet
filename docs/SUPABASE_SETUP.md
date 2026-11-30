@@ -1,7 +1,7 @@
 # Configurar Supabase (paso a paso)
 
 **Qué hace cada parte.** Yo (Claude) no tengo acceso a tu cuenta de Supabase ni debo recibir tus claves: los pasos de abajo los hacés vos, en tu panel.
-Yo dejé listo y probado: las 20 migraciones, una **verificación en SQL** que te dice si quedó bien configurado, y el SQL para crear al primer administrador.
+Yo dejé listo y probado: las 21 migraciones, una **verificación en SQL** que te dice si quedó bien configurado, y el SQL para crear al primer administrador.
 Si algo falla, **pegame el mensaje de error** (nunca claves ni contraseñas) y lo resolvemos.
 
 > Regla de oro: las claves viven **solo** en el panel de Supabase, en `web/.env.local` (ignorado por git) y en Vercel. Nunca en un chat, en el repositorio ni en un correo.
@@ -15,7 +15,7 @@ Si algo falla, **pegame el mensaje de error** (nunca claves ni contraseñas) y l
 1. *New project* → nombre `sepelio-fleet` → región **South America (São Paulo)** → una contraseña de base **larga y única** (guardala en un gestor de contraseñas; la pide la CLI).
 2. Esperá a que el proyecto termine de crearse. Anotá el **Project ref** (aparece en la URL del panel y en *Settings → General*).
 
-## 2. Aplicar las 20 migraciones (en orden, sin saltear ninguna)
+## 2. Aplicar las 21 migraciones (en orden, sin saltear ninguna)
 ### Opción A — CLI (recomendada)
 ```bash
 cd ~/sepelio-fleet
@@ -23,7 +23,7 @@ npx supabase login
 npx supabase link --project-ref <TU_PROJECT_REF>      # te pide la contraseña de la base
 npx supabase db push
 ```
-`db push` aplica solo lo que falta y se detiene en el primer error. Revisá que liste las 20 migraciones.
+`db push` aplica solo lo que falta y se detiene en el primer error. Revisá que liste las 21 migraciones.
 
 ### Opción B — SQL Editor (a mano)
 *SQL Editor → New query*; pegá y ejecutá **una por una y en este orden** el contenido de cada archivo de `supabase/migrations/` (el prefijo numérico marca el orden):
@@ -48,6 +48,7 @@ npx supabase db push
 18. 20270109000100_indicadores.sql
 19. 20270110000100_endurecimiento.sql
 20. 20270111000100_servicios_funebres.sql
+21. 20270112000100_chofer_ve_vehiculos_de_sus_asignaciones.sql
 ```
 Es el orden **alfabético por nombre de archivo** (el mismo de `ls supabase/migrations`). Si una falla: **detenete**, no sigas con las siguientes.
 

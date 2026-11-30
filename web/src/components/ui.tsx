@@ -81,4 +81,7 @@ export function Seccion({ titulo, children, accion }: { titulo: string; children
 }
 
 /** Botón secundario (contorno) para enlaces de acción. */
+/** Acción principal de una pantalla (alta de un registro): relleno de color de marca. */
+export const enlacePrincipal = "boton-principal inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radio)] bg-[var(--acento)] px-3.5 py-1.5 text-sm font-medium hover:bg-[var(--acento-2)]";
+
 export const enlace = "inline-flex min-h-9 items-center rounded-[var(--radio)] border border-[var(--linea-fuerte)] bg-[var(--superficie)] px-3 py-1.5 text-sm font-medium hover:bg-[var(--superficie-2)]";

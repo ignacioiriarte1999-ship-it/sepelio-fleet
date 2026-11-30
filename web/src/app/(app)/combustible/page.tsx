@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Aviso, Insignia, Titulo, enlace } from "@/components/ui";
+import { Aviso, Insignia, Titulo, enlace, enlacePrincipal } from "@/components/ui";
 import { formatoFechaHora } from "@/lib/fechas";
 import { CARGA_COMBUSTIBLE, puede } from "@/lib/permisos";
 import { exigirRol } from "@/lib/sesion";
@@ -16,7 +16,7 @@ export default async function CombustiblePage({ searchParams }: { searchParams: 
   const puedeAnular = perfil.rol === "admin" || perfil.rol === "operador";
   return (
     <>
-      <Titulo accion={puedeCargar ? <Link href="/combustible/nueva" className={enlace}>Registrar carga</Link> : null}>Combustible</Titulo>
+      <Titulo accion={puedeCargar ? <Link href="/combustible/nueva" className={enlacePrincipal}>Registrar carga</Link> : null}>Combustible</Titulo>
       <div className="mb-3"><Aviso ok={q.ok} error={q.error} /></div>
       <div className="overflow-x-auto">
         <table className="w-full text-left text-sm">

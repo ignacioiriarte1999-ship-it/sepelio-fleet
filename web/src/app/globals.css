@@ -71,6 +71,8 @@ h1 { font-family: var(--font-serif), Georgia, serif; font-weight: 600; letter-sp
 
 /* Enlaces del contenido */
 main a { color: var(--acento); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+main a.boton-principal { color: var(--sobre-acento); text-decoration: none; }
+main a.boton-principal::before { content: "+"; font-size: 1.15em; line-height: 1; }
 main a:hover { color: var(--acento-2); text-decoration-thickness: 2px; }
 
 /* Campos de formulario: un solo aspecto en toda la aplicación (sin clases por pantalla) */

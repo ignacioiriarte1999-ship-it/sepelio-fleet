@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Aviso, Insignia, Titulo, enlace } from "@/components/ui";
+import { Aviso, Insignia, Titulo, enlace, enlacePrincipal } from "@/components/ui";
 import { formatoFechaHora } from "@/lib/fechas";
 import { exigirRol } from "@/lib/sesion";
 import { listarNovedades } from "@/modules/novedades/queries";
@@ -15,7 +15,7 @@ export default async function NovedadesPage({ searchParams }: { searchParams: Pr
   const lista = await listarNovedades(estado);
   return (
     <>
-      <Titulo accion={perfil.rol !== "gerente" && perfil.rol !== "consulta" ? <Link href="/novedades/nueva" className={enlace}>Reportar novedad</Link> : null}>Novedades</Titulo>
+      <Titulo accion={perfil.rol !== "gerente" && perfil.rol !== "consulta" ? <Link href="/novedades/nueva" className={enlacePrincipal}>Reportar novedad</Link> : null}>Novedades</Titulo>
       <div className="mb-3 flex flex-wrap gap-2 text-sm">
         <Link href="/novedades" className={`${enlace} ${!estado ? "font-semibold" : ""}`}>Todas</Link>
         {ESTADOS_NOVEDAD.map((e) => <Link key={e} href={`/novedades?estado=${e}`} className={`${enlace} ${estado === e ? "font-semibold" : ""}`}>{e.replace("_", " ")}</Link>)}

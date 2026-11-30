@@ -294,3 +294,16 @@ def test_solo_admin_vincula_chofer_con_usuario(db, esc, fab):
     db.q("insert into choferes (nombre,apellido) values ('Sin','Usuario')")        # sin vínculo: permitido
     db.como(esc.admin, rol=None)
     db.q("insert into choferes (nombre,apellido,perfil_id) values ('Con','Usuario',%s)", (str(otro_usuario),))
+
+
+def test_chofer_ve_el_vehiculo_de_sus_asignaciones_cerradas_pero_no_sus_lecturas(db, fab, esc):
+    """El historial del chofer muestra la patente aunque la asignación ya no esté vigente; no se abre nada más."""
+    db.sistema()
+    v3 = fab.vehiculo()
+    db.q("insert into asignaciones (vehiculo_id,chofer_id,tipo,inicio,fin,estado,km_inicio,km_fin) "
+         "values (%s,%s,'servicio',now() - interval '5 hours',now() - interval '4 hours','cerrada',10,20)", (str(v3), str(esc.c1)))
+    db.como(esc.u1)
+    assert {r[0] for r in db.q("select id from vehiculos")} == {esc.v1, v3}
+    assert v3 not in {r[0] for r in db.q("select vehiculo_id from lecturas_odometro")}
+    db.como(esc.u2)
+    assert v3 not in {r[0] for r in db.q("select id from vehiculos")}

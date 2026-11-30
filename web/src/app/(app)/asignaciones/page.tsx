@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Aviso, Insignia, Titulo, enlace } from "@/components/ui";
+import { Aviso, Insignia, Titulo, enlace, enlacePrincipal } from "@/components/ui";
 import { formatoFechaHora } from "@/lib/fechas";
 import { ESCRITURA_FLOTA, puede } from "@/lib/permisos";
 import { exigirRol } from "@/lib/sesion";
@@ -16,7 +16,7 @@ export default async function AsignacionesPage({ searchParams }: { searchParams:
   const lista = await listarAsignaciones(estado);
   return (
     <>
-      <Titulo accion={puede(perfil.rol, ESCRITURA_FLOTA) ? <Link href="/asignaciones/nueva" className={enlace}>Nueva asignación</Link> : null}>Asignaciones</Titulo>
+      <Titulo accion={puede(perfil.rol, ESCRITURA_FLOTA) ? <Link href="/asignaciones/nueva" className={enlacePrincipal}>Nueva asignación</Link> : null}>Asignaciones</Titulo>
       <div className="mb-3 flex flex-wrap gap-2 text-sm">
         <Link href="/asignaciones" className={`${enlace} ${!estado ? "font-semibold" : ""}`}>Todas</Link>
         {ESTADOS.map((e) => <Link key={e} href={`/asignaciones?estado=${e}`} className={`${enlace} ${estado === e ? "font-semibold" : ""}`}>{e.replace("_", " ")}</Link>)}

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Aviso, Insignia, Titulo, enlace } from "@/components/ui";
+import { Aviso, Insignia, Titulo, enlace, enlacePrincipal } from "@/components/ui";
 import { formatoFecha } from "@/lib/fechas";
 import { exigirRol } from "@/lib/sesion";
 import { listarGastos } from "@/modules/gastos/queries";
@@ -15,7 +15,7 @@ export default async function GastosPage({ searchParams }: { searchParams: Promi
   const gastos = await listarGastos({ estado });
   return (
     <>
-      <Titulo accion={<Link href="/gastos/nuevo" className={enlace}>Nuevo gasto</Link>}>Gastos</Titulo>
+      <Titulo accion={<Link href="/gastos/nuevo" className={enlacePrincipal}>Nuevo gasto</Link>}>Gastos</Titulo>
       <div className="mb-3 flex flex-wrap gap-2 text-sm">
         <Link href="/gastos" className={`${enlace} ${!estado ? "font-semibold" : ""}`}>Todos</Link>
         {ESTADOS.map((e) => <Link key={e} href={`/gastos?estado=${e}`} className={`${enlace} ${estado === e ? "font-semibold" : ""}`}>{e}s</Link>)}

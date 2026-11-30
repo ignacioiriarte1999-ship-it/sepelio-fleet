@@ -14,6 +14,8 @@ interface Props {
   sinLeer: number;
   hrefAvisos: string;
   salir: () => void | Promise<void>;
+  /** Solo la vista previa: reemplaza el destino de los accesos del chofer (href real → href de muestra). */
+  rutas?: Record<string, string>;
   children: ReactNode;
 }
 
@@ -57,7 +59,7 @@ function Avisos({ hrefAvisos, sinLeer, compacto }: { hrefAvisos: string; sinLeer
   );
 }
 
-export function Shell({ grupos, esChofer, email, sinLeer, hrefAvisos, salir, children }: Props) {
+export function Shell({ grupos, esChofer, email, sinLeer, hrefAvisos, salir, rutas, children }: Props) {
   const pathname = usePathname();
   // El menú móvil guarda en qué pantalla se abrió: al navegar a otra, se cierra solo (sin efectos ni estado extra).
   const [abiertoEn, setAbiertoEn] = useState<string | null>(null);
@@ -111,7 +113,7 @@ export function Shell({ grupos, esChofer, email, sinLeer, hrefAvisos, salir, chi
               { href: "/novedades/nueva", texto: "Novedad", icono: "novedades" }, { href: "/servicios", texto: "Servicios", icono: "servicios" }].map((i) => {
               const activo = esActivo(pathname, i.href);
               return (
-                <Link key={i.href} href={i.href} aria-current={activo ? "page" : undefined}
+                <Link key={i.href} href={rutas?.[i.href] ?? i.href} aria-current={activo ? "page" : undefined}
                   className={`flex min-h-16 flex-col items-center justify-center gap-1 text-xs font-medium ${activo ? "text-[var(--acento)]" : "text-[var(--tinta-2)]"}`}>
                   <Icono nombre={i.icono} width={22} height={22} />{i.texto}
                 </Link>

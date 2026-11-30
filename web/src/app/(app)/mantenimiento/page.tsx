@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Aviso, Insignia, Titulo, enlace } from "@/components/ui";
+import { Aviso, Insignia, Titulo, enlace, enlacePrincipal } from "@/components/ui";
 import { formatoFecha } from "@/lib/fechas";
 import { ESCRITURA_FLOTA, puede } from "@/lib/permisos";
 import { exigirRol } from "@/lib/sesion";
@@ -15,7 +15,7 @@ export default async function MantenimientoPage({ searchParams }: { searchParams
   return (
     <>
       <Titulo accion={<div className="flex gap-2"><Link href="/mantenimiento/planes" className={enlace}>Planes</Link>
-        {puede(perfil.rol, ESCRITURA_FLOTA) && <Link href="/mantenimiento/nueva" className={enlace}>Nueva orden</Link>}</div>}>Mantenimiento</Titulo>
+        {puede(perfil.rol, ESCRITURA_FLOTA) && <Link href="/mantenimiento/nueva" className={enlacePrincipal}>Nueva orden</Link>}</div>}>Mantenimiento</Titulo>
       <div className="mb-3"><Aviso ok={q.ok} error={q.error} /></div>
       <div className="overflow-x-auto">
         <table className="w-full text-left text-sm">

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Aviso, Insignia, Titulo, enlace } from "@/components/ui";
+import { Aviso, Insignia, Titulo, enlace, enlacePrincipal } from "@/components/ui";
 import { formatoFechaHora } from "@/lib/fechas";
 import { ESCRITURA_FLOTA, puede } from "@/lib/permisos";
 import { exigirRol } from "@/lib/sesion";
@@ -17,7 +17,7 @@ export default async function ServiciosPage({ searchParams }: { searchParams: Pr
   const lista = await listarServicios(estado);
   return (
     <>
-      <Titulo accion={puede(perfil.rol, ESCRITURA_FLOTA) ? <Link href="/servicios/nuevo" className={enlace}>Nuevo servicio</Link> : null}>Servicios</Titulo>
+      <Titulo accion={puede(perfil.rol, ESCRITURA_FLOTA) ? <Link href="/servicios/nuevo" className={enlacePrincipal}>Nuevo servicio</Link> : null}>Servicios</Titulo>
       <div className="mb-3 flex flex-wrap gap-2 text-sm">
         <Link href="/servicios" className={`${enlace} ${!estado ? "font-semibold" : ""}`}>Todos</Link>
         {ESTADOS_SERVICIO.map((e) => <Link key={e} href={`/servicios?estado=${e}`} className={`${enlace} ${estado === e ? "font-semibold" : ""}`}>{e.replace("_", " ")}</Link>)}

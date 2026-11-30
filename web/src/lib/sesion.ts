@@ -29,7 +29,7 @@ export async function exigirRol(...roles: RolUsuario[]): Promise<Perfil> {
   if (!s) redirect("/login");
   if (!s.perfil?.activo) redirect("/sin-acceso");
   if (s.mfaPendiente) redirect("/mfa");
-  if (roles.length > 0 && !roles.includes(s.perfil.rol)) redirect("/sin-acceso");
+  if (roles.length > 0 && !roles.includes(s.perfil.rol)) redirect("/sin-acceso?motivo=rol");
   return s.perfil;
 }
 

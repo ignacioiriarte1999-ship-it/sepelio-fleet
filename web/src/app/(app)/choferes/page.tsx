@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Aviso, Insignia, Titulo, enlace } from "@/components/ui";
+import { Aviso, Insignia, Titulo, enlace, enlacePrincipal } from "@/components/ui";
 import { estadoVencimiento, formatoFecha, hoyAR } from "@/lib/fechas";
 import { ESCRITURA_FLOTA, LECTURA_FLOTA, puede } from "@/lib/permisos";
 import { exigirRol } from "@/lib/sesion";
@@ -16,7 +16,7 @@ export default async function ChoferesPage({ searchParams }: { searchParams: Pro
   const hoy = hoyAR();
   return (
     <>
-      <Titulo accion={puede(perfil.rol, ESCRITURA_FLOTA) ? <Link href="/choferes/nuevo" className={enlace}>Nuevo chofer</Link> : null}>Choferes</Titulo>
+      <Titulo accion={puede(perfil.rol, ESCRITURA_FLOTA) ? <Link href="/choferes/nuevo" className={enlacePrincipal}>Nuevo chofer</Link> : null}>Choferes</Titulo>
       <div className="mb-3"><Aviso ok={q.ok} error={q.error} /></div>
       <div className="overflow-x-auto">
         <table className="w-full text-left text-sm">

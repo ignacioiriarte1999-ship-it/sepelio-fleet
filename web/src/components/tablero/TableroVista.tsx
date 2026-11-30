@@ -110,7 +110,7 @@ export function TableroVista({ datos }: { datos: DatosTablero }) {
 }
 
 /** Pantalla de inicio del chofer: pocas acciones, grandes y al alcance del pulgar. */
-export function InicioChofer({ sinLeer }: { sinLeer: number }) {
+export function InicioChofer({ sinLeer, resolver = (h) => h }: { sinLeer: number; resolver?: (href: string) => string }) {
   const acciones = [
     { href: "/combustible/nueva", icono: "combustible", titulo: "Cargar combustible", detalle: "Kilometraje, litros e importe" },
     { href: "/novedades/nueva", icono: "novedades", titulo: "Reportar una novedad", detalle: "Una falla, un incidente o una multa" },
@@ -124,7 +124,7 @@ export function InicioChofer({ sinLeer }: { sinLeer: number }) {
       <ul className="space-y-3">
         {acciones.map((a) => (
           <li key={a.href}>
-            <Link href={a.href} className="flex min-h-[4.5rem] items-center gap-4 rounded-[var(--radio-panel)] border border-[var(--linea)] bg-[var(--superficie)] px-4 py-3 no-underline hover:bg-[var(--superficie-2)]" style={{ color: "var(--tinta)" }}>
+            <Link href={resolver(a.href)} className="flex min-h-[4.5rem] items-center gap-4 rounded-[var(--radio-panel)] border border-[var(--linea)] bg-[var(--superficie)] px-4 py-3 no-underline hover:bg-[var(--superficie-2)]" style={{ color: "var(--tinta)" }}>
               <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-[var(--lichen)] text-[var(--acento)]"><Icono nombre={a.icono} width={22} height={22} /></span>
               <span><span className="block text-base font-medium">{a.titulo}</span><span className="text-sm text-[var(--tinta-2)]">{a.detalle}</span></span>
             </Link>

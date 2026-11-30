@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { PrevistaShell } from "@/components/previa/PrevistaShell";
-import { Aviso, Insignia, Titulo, enlace } from "@/components/ui";
+import { Aviso, Insignia, Titulo, enlace, enlacePrincipal } from "@/components/ui";
 import { exigirDesarrollo, rolDe, vehiculosDeMuestra } from "@/lib/vista-previa";
 
 export const dynamic = "force-dynamic";
@@ -11,7 +11,7 @@ export default async function PreviaListado({ searchParams }: { searchParams: Pr
   const rol = rolDe((await searchParams).rol);
   return (
     <PrevistaShell rol={rol} ruta="/vista-previa/listado">
-      <Titulo accion={<Link href="/vista-previa/formulario" className={enlace}>Nuevo vehículo</Link>}>Vehículos</Titulo>
+      <Titulo accion={<Link href="/vista-previa/formulario" className={enlacePrincipal}>Nuevo vehículo</Link>}>Vehículos</Titulo>
       <div className="mb-4"><Aviso ok="Vehículo creado" /></div>
       <div className="overflow-x-auto">
         <table>
