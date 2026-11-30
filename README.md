@@ -18,7 +18,7 @@ sigue pendiente.
 sepelio-fleet/
 ├─ supabase/
 │  ├─ migrations/      20 migraciones SQL ordenadas (esquema, reglas, RLS, storage)
-│  └─ tests/           296 pruebas (pytest) de restricciones, RLS y auditoría
+│  └─ tests/           308 pruebas (pytest) de restricciones, RLS y auditoría
 ├─ web/                Next.js (App Router) + TypeScript estricto + Tailwind + PWA
 │  └─ src/{app,modules,lib,components,types}
 ├─ docs/               Arquitectura, configuración de Supabase, seguridad, pruebas

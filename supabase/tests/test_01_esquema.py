@@ -97,3 +97,8 @@ def test_datos_semilla_son_solo_parametros_y_catalogos(db):
     assert db.uno("select count(*) from choferes") == 0
     assert db.uno("select count(*) from gastos") == 0
     assert db.uno("select count(*) from configuracion") >= 2
+
+
+def test_ninguna_funcion_es_ejecutable_por_anon(db):
+    r = db.q("select p.proname from pg_proc p where p.pronamespace='public'::regnamespace and has_function_privilege('anon', p.oid, 'execute')")
+    assert r == [], f"Funciones ejecutables sin sesión: {r}"

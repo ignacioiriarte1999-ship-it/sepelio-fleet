@@ -16,3 +16,6 @@ next-env.d.ts
 *serviceAccount*.json
 
 .DS_Store
+
+# Configuración local de la vista previa del entorno de desarrollo
+.claude/

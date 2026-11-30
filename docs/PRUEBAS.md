@@ -1,6 +1,6 @@
 # Pruebas y verificación
 
-## Pruebas de base de datos (296)
+## Pruebas de base de datos (308)
 Aplican las migraciones **reales** sobre un Postgres temporal con un *stub* mínimo de Supabase
 (`supabase/tests/_supabase_stub.sql`: roles `anon/authenticated/service_role`, `auth.users`, `auth.uid()`, `storage`).
 Cada prueba corre en una transacción que se revierte.
@@ -29,6 +29,7 @@ Si no los tenés: descargá binarios de PostgreSQL 16 en `.tools/pg` y `python3 
 | `test_14_endurecimiento` | MFA aplicado en permisos (aal1 sin rol, interruptor de emergencia), límite de login (bloqueo, ventana, claves independientes, permisos), carga idempotente, huérfanos de Storage |
 | `test_15_importador` | validación por archivo y línea, filas de ejemplo rechazadas, no pisa lo existente, todo o nada, km inicial en el libro, trazabilidad, sin `DATABASE_URL` no corre |
 | `test_16_servicios` | número único y en mayúsculas, estados y transiciones, cancelación en cascada, asignaciones a servicios cerrados, varios vehículos por servicio, permisos (el chofer solo ve los suyos), sin campos de personas, atribución exacta del combustible, gasto directo aprobado, distribución a servicios al centavo, vehículos o servicios (nunca ambos), informe con cifras exactas y conciliación, tablero |
+| `test_17_verificacion` | la verificación SQL que se ejecuta en Supabase (`supabase/verificacion/post_migracion.sql`) da «todo bien» sobre un esquema correcto y **detecta** RLS sin forzar, bucket público, privilegio de borrado, función interna expuesta, MFA apagado, WhatsApp encendido y auditoría alterada; y el SQL del primer admin promueve solo al correo indicado |
 | `test_07_…` | documentos versionados, novedades, archivos, deduplicación de recordatorios/notificaciones |
 
 ## Pruebas del frontend (unitarias)
@@ -139,3 +140,6 @@ delete from public.configuracion;
 5. Como gerente: la ficha muestra el combustible de la asignación, el gasto aprobado y el total; abrir *Informes → Costo por servicio* y comprobar que el total coincide.
 6. Distribuir un gasto general **a servicios** y verificar que el reparto suma exactamente el gasto y que **no** aparece en los costos por vehículo.
 7. Cancelar un servicio programado con asignaciones programadas: deben quedar canceladas. Como chofer: solo ves los servicios donde estás asignado.
+
+## Verificar el esquema real de Supabase
+Después de aplicar las migraciones ejecutá `supabase/verificacion/post_migracion.sql` en el SQL Editor (ver `SUPABASE_SETUP.md` §3): son los mismos controles que se probaron acá, ahora sobre tu base real. Es de solo lectura.

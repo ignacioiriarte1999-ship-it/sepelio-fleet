@@ -8,7 +8,10 @@
 --     version, anulado_*, motivo_anulacion (las completa el trigger t10_sello).
 -- =============================================================================
 
-create extension if not exists btree_gist;   -- restricciones de exclusión (asignaciones)
+-- Restricciones de exclusión (asignaciones). Se instala en el esquema «extensions» (el estándar de Supabase) para que sus
+-- funciones no queden en «public» ni expuestas por la API.
+create schema if not exists extensions;
+create extension if not exists btree_gist with schema extensions;
 
 -- ---- Tipos enumerados -------------------------------------------------------
 create type rol_usuario        as enum ('admin','gerente','operador','chofer','consulta');

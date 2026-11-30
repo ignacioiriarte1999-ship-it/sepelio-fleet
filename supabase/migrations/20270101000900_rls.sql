@@ -51,7 +51,9 @@ begin
   end if;
   return query select * from public.verificar_cadena_auditoria();
 end $$;
-revoke all on function public.verificar_cadena_auditoria() from authenticated;
+revoke all on function public.verificar_cadena_auditoria() from public, anon, authenticated;
+-- Postgres concede EXECUTE a PUBLIC por defecto a las funciones nuevas: se quita explícitamente (sin sesión no se ejecuta nada).
+revoke all on function public.verificar_cadena_auditoria_admin() from public, anon;
 grant execute on function public.verificar_cadena_auditoria_admin() to authenticated;
 
 -- ---- Habilitar y forzar RLS en TODAS las tablas -----------------------------
