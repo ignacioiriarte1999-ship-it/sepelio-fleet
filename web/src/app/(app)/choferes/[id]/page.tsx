@@ -32,7 +32,10 @@ export default async function ChoferPage({ params, searchParams }: { params: Pro
   if (esAdmin) {
     const supabase = await createClient();
     const { data } = await supabase.from("perfiles").select("id,email").eq("rol", "chofer").eq("activo", true).is("anulado_at", null).order("email");
-    usuarios = (data ?? []) as { id: string; email: string }[];
+    // Solo usuarios que todavía no tienen ficha (la propia ficha queda seleccionable). Un usuario no puede estar en dos fichas.
+    const { data: ocupados } = await supabase.from("choferes").select("perfil_id").not("perfil_id", "is", null).neq("id", id).is("anulado_at", null);
+    const enUso = new Set((ocupados ?? []).map((o) => (o as { perfil_id: string }).perfil_id));
+    usuarios = ((data ?? []) as { id: string; email: string }[]).filter((u) => !enUso.has(u.id));
   }
 
   return (
