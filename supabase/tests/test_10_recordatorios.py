@@ -1,9 +1,10 @@
 """Motor de recordatorios: hitos, escalada, deduplicación, ciclos, emisión y cola de envíos."""
-from datetime import date, timedelta
+from datetime import date, timedelta, datetime
+from zoneinfo import ZoneInfo
 
 GEN = "select generar_recordatorios(%s)"
 EMI = "select emitir_notificaciones()"
-HOY = date(2026, 11, 20)
+HOY = datetime.now(ZoneInfo("America/Argentina/Buenos_Aires")).date()  # mismo «hoy» que usa la base para contar los días
 
 
 def hitos(db, entidad=None):
@@ -167,7 +168,7 @@ def test_emision_a_los_roles_de_la_regla_y_una_sola_vez(db, fab):
     assert db.uno(EMI) == 0 and db.uno(GEN, (HOY,)) == 0
     assert db.uno("select estado::text from recordatorios") == "emitido"
     t = db.q("select titulo, link from notificaciones limit 1")[0]
-    assert "seguro" in t[0].lower() and "vence en 7 días" in t[0] and t[1] == f"/vehiculos/{v}"
+    assert "seguro" in t[0].lower() and "vence en 5 días" in t[0] and t[1] == f"/vehiculos/{v}"
 
 
 def test_emision_encola_un_email_por_usuario_y_respeta_preferencias(db, fab):

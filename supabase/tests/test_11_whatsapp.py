@@ -1,7 +1,8 @@
 """WhatsApp: opt-in, plantilla mínima, estados de entrega idempotentes, baja y permisos."""
-from datetime import date, timedelta
+from datetime import date, timedelta, datetime
+from zoneinfo import ZoneInfo
 
-HOY = date(2026, 11, 20)
+HOY = datetime.now(ZoneInfo("America/Argentina/Buenos_Aires")).date()  # mismo «hoy» que usa la base para contar los días
 TEL = "+5491155550000"
 
 
@@ -94,7 +95,7 @@ def test_con_consentimiento_se_encola_con_plantilla_y_variables_minimas(db, fab)
     regla_con_whatsapp(db); v = emitir_doc(db, fab)
     (dest, plantilla, vars_), = envios_wa(db)
     assert dest == TEL and plantilla == "recordatorio_vencimiento"
-    assert vars_ == ["Documento seguro", db.uno("select patente from vehiculos where id=%s", (str(v),)), "vence en 7 días (25/11/2026)"]
+    assert vars_ == ["Documento seguro", db.uno("select patente from vehiculos where id=%s", (str(v),)), f"vence en 5 días ({(HOY + timedelta(days=5)):%d/%m/%Y})"]
 
 
 def test_el_mensaje_de_whatsapp_nunca_incluye_datos_de_personas(db, fab):

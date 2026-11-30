@@ -1,7 +1,9 @@
 """Redacción de los avisos (tono cercano) y marca de urgencia."""
-from datetime import date, timedelta
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 
-HOY = date(2026, 11, 20)
+# El texto del aviso cuenta los días desde hoy (hora argentina), igual que la base: se usa el mismo «hoy».
+HOY = datetime.now(ZoneInfo("America/Argentina/Buenos_Aires")).date()
 
 
 def fecha(d):
@@ -51,7 +53,7 @@ def test_licencia_de_conducir_nombra_al_chofer_y_la_accion_es_la_correcta(db, fa
     fab.usuario("admin"); fab.chofer(licencia=(HOY + timedelta(days=3)).isoformat()); db.sistema()
     db.uno("select generar_recordatorios(%s)", (HOY,)); db.uno("select emitir_notificaciones()")
     t, c, u = db.q("select titulo, cuerpo, urgente from notificaciones")[0]
-    assert t.startswith("La licencia de conducir de Chofer, Test vence en 7 días")
+    assert t.startswith("La licencia de conducir de Chofer, Test vence en 3 días")  # días reales, no el hito D-7
     assert "Cuando la renueves, actualizá la fecha en la ficha del chofer" in c and u is False
 
 
@@ -83,4 +85,16 @@ def test_el_envio_de_correo_informa_la_urgencia(db, fab):
 
 def test_los_whatsapp_pausados_conservan_su_redaccion_minima(db, fab):
     """La plantilla de WhatsApp no cambia con el nuevo tono (usa su propia redacción sin datos personales)."""
-    assert db.uno("select texto_hito('D-7', date '2026-11-27', null)") == "vence en 7 días (27/11/2026)"
+    fecha = db.uno("select hoy_ar() + 7")
+    assert db.uno("select texto_hito('D-7', hoy_ar() + 7, null)") == f"vence en 7 días ({fecha:%d/%m/%Y})"
+
+
+def test_el_aviso_cuenta_los_dias_que_faltan_y_no_el_hito_de_la_regla(db):
+    """Regla a 30 días, pero el vencimiento ya estaba a 20: el aviso dice 20 (el hito solo indica la etapa)."""
+    f20 = db.uno("select hoy_ar() + 20")
+    assert db.uno("select texto_hito('D-30', hoy_ar() + 20, null)") == f"vence en 20 días ({f20:%d/%m/%Y})"
+    assert db.uno("select texto_hito_largo('D-30', hoy_ar() + 20, null)") == f"vence el {f20:%d/%m/%Y} (faltan 20 días)"
+    # Casos de borde: mañana, hoy y ya vencido.
+    assert db.uno("select texto_hito('D-7', hoy_ar() + 1, null)").startswith("vence mañana")
+    assert db.uno("select texto_hito('D-7', hoy_ar(), null)") == "vence hoy"
+    assert db.uno("select texto_hito('D-7', hoy_ar() - 2, null)").startswith("venció el")
