@@ -29,7 +29,9 @@ export async function actualizarSesion(request: NextRequest) {
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  const esPublica = PUBLICAS.some((p) => request.nextUrl.pathname === p || request.nextUrl.pathname.startsWith(p + "/"));
+  // La vista previa de diseño (datos de muestra) solo se sirve en desarrollo.
+  const publicas = process.env.NODE_ENV === "production" ? PUBLICAS : [...PUBLICAS, "/vista-previa"];
+  const esPublica = publicas.some((p) => request.nextUrl.pathname === p || request.nextUrl.pathname.startsWith(p + "/"));
   if (!url || !key) {
     // Sin configuración no se puede autenticar: solo se sirven las rutas públicas.
     return esPublica ? siguiente() : redirigir("/login");

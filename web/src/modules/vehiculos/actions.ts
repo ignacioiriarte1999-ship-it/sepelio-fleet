@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { exito, fallar, mensajeDeError, primerError } from "@/lib/acciones";
 import { exigirRol } from "@/lib/sesion";
 import { createClient } from "@/lib/supabase/server";
-import { motivoSchema, vehiculoEdicionSchema, vehiculoSchema } from "./schemas";
+import { kmInicialSchema, motivoSchema, vehiculoEdicionSchema, vehiculoSchema } from "./schemas";
 
 const ESCRITORES = ["admin", "operador"] as const;
 
@@ -11,9 +11,17 @@ export async function crearVehiculo(formData: FormData) {
   await exigirRol(...ESCRITORES);
   const p = vehiculoSchema.safeParse(Object.fromEntries(formData));
   if (!p.success) fallar("/vehiculos/nuevo", primerError(p.error));
+  const km = kmInicialSchema.safeParse(formData.get("km_inicial"));
+  if (!km.success) fallar("/vehiculos/nuevo", primerError(km.error));
   const supabase = await createClient();
   const { data, error } = await supabase.from("vehiculos").insert(p.data).select("id").single();
   if (error) fallar("/vehiculos/nuevo", mensajeDeError(error));
+  // El km solo entra por el libro de lecturas (el trigger actualiza km_actual). Si falla, el vehículo ya existe: se avisa.
+  if (km.data !== null) {
+    const { error: e2 } = await supabase.from("lecturas_odometro")
+      .insert({ vehiculo_id: data.id, km: km.data, fecha_hora: new Date().toISOString(), origen: "manual" });
+    if (e2) { revalidatePath("/vehiculos"); fallar(`/vehiculos/${data.id}`, `Vehículo creado, pero no se pudo registrar el kilometraje: ${mensajeDeError(e2)}`); }
+  }
   revalidatePath("/vehiculos");
   exito(`/vehiculos/${data.id}`, "Vehículo creado");
 }

@@ -14,6 +14,7 @@ export function FormVehiculo({ accion, v, conEstado }: { accion: (f: FormData) =
       <Campo label="Capacidad del tanque (litros)" nombre="capacidad_tanque_l" tipo="number" defecto={v?.capacidad_tanque_l} requerido />
       <Campo label="VIN / chasis" nombre="vin" defecto={v?.vin} />
       <Campo label="Nº de motor" nombre="nro_motor" defecto={v?.nro_motor} />
+      {!v && <Campo label="Kilómetros actuales" nombre="km_inicial" tipo="number" ayuda="Lectura del odómetro hoy. Queda registrada como primera lectura." />}
       {conEstado && (
         <Seleccion label="Estado" nombre="estado" defecto={v?.estado === "fuera_de_servicio" ? "fuera_de_servicio" : "activo"}
           opciones={[["activo", "Activo"], ["fuera_de_servicio", "Fuera de servicio"]]} />

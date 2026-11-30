@@ -39,3 +39,14 @@ describe("capacidad del tanque vacía", () => {
     expect(vehiculoSchema.safeParse({ ...base, capacidad_tanque_l: "abc" }).success).toBe(false);
   });
 });
+
+describe("kmInicialSchema", () => {
+  it("acepta vacío, enteros válidos y rechaza negativos o decimales", async () => {
+    const { kmInicialSchema } = await import("./schemas");
+    expect(kmInicialSchema.parse("")).toBeNull();
+    expect(kmInicialSchema.parse(null)).toBeNull();
+    expect(kmInicialSchema.parse("84210")).toBe(84210);
+    expect(kmInicialSchema.safeParse("-1").success).toBe(false);
+    expect(kmInicialSchema.safeParse("10.5").success).toBe(false);
+  });
+});

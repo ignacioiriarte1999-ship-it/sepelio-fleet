@@ -39,3 +39,13 @@ export function formatoFechaHora(iso: string | null): string {
   if (!iso) return "—";
   return new Intl.DateTimeFormat("es-AR", { timeZone: TZ, day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(iso));
 }
+
+/** «lunes 30 de noviembre» a partir de una fecha AAAA-MM-DD (sin zonas horarias: es solo calendario). */
+export function formatoFechaLarga(fecha: string): string {
+  return new Intl.DateTimeFormat("es-AR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${fecha}T12:00:00Z`));
+}
+
+/** «noviembre de 2026» a partir de AAAA-MM. */
+export function formatoMes(mes: string): string {
+  return new Intl.DateTimeFormat("es-AR", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${mes}-01T12:00:00Z`));
+}

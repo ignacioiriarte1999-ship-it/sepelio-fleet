@@ -16,6 +16,9 @@ export const vehiculoSchema = z.object({
   capacidad_tanque_l: positivoReq("La capacidad del tanque", 999),
 });
 
+/** Solo en el alta: el km con que entra a la flota. No es una columna del vehículo: se guarda como primera lectura de odómetro. */
+export const kmInicialSchema = enteroOpc.refine((v) => v === null || (v >= 0 && v <= 3_000_000), "Kilómetros inválidos");
+
 /** En la edición solo se puede alternar entre activo y fuera de servicio (taller y baja tienen su propio circuito). */
 export const vehiculoEdicionSchema = vehiculoSchema.extend({
   estado: z.enum(["activo", "fuera_de_servicio"], "Estado inválido"),

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ahoraLocalAR, formatoFechaHora, instanteDesdeLocalAR } from "./fechas";
+import { ahoraLocalAR, formatoFechaHora, formatoFechaLarga, formatoMes, instanteDesdeLocalAR } from "./fechas";
 
 describe("fechas de Argentina", () => {
   it("ahoraLocalAR da AAAA-MM-DDTHH:mm en UTC-3", () => {
@@ -17,5 +17,16 @@ describe("fechas de Argentina", () => {
   it("formatoFechaHora muestra hora argentina y guion si falta", () => {
     expect(formatoFechaHora(null)).toBe("—");
     expect(formatoFechaHora("2026-11-27T01:05:00Z")).toContain("22:05");
+  });
+});
+
+describe("fechas en texto", () => {
+  it("formatoFechaLarga da el día de la semana sin depender de la zona horaria", () => {
+    expect(formatoFechaLarga("2026-11-30")).toBe("lunes, 30 de noviembre");
+    expect(formatoFechaLarga("2027-01-01")).toBe("viernes, 1 de enero");
+  });
+  it("formatoMes", () => {
+    expect(formatoMes("2026-11")).toBe("noviembre de 2026");
+    expect(formatoMes("2027-03")).toBe("marzo de 2027");
   });
 });

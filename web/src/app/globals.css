@@ -1,13 +1,125 @@
 @import "tailwindcss";
 
-:root { --fondo: #f8f7f4; --texto: #1c1c1e; --acento: #2f4858; }
-@media (prefers-color-scheme: dark) {
-  :root { --fondo: #141517; --texto: #ececec; --acento: #8fb3c9; }
+/*
+ * Identidad visual: «ciprés».
+ * Un verde profundo de ciprés como único color de marca, sobre un papel gris-verdoso muy claro y una tinta casi negra
+ * con tono verde. Los estados usan señales sobrias (ámbar, ladrillo, musgo) que siempre van con texto y un punto,
+ * nunca solo con color. Sin degradados, sombras decorativas ni esquinas exageradas: es una herramienta de trabajo
+ * que se usa con respeto y a diario, de pie en el taller o desde el celular, así que prima la legibilidad.
+ */
+:root {
+  --papel: #f2f5f3;          /* fondo de la aplicación */
+  --superficie: #ffffff;     /* paneles, tablas y campos */
+  --superficie-2: #e9eeeb;   /* fondos de apoyo y filas al pasar el cursor */
+  --tinta: #16231f;          /* texto principal */
+  --tinta-2: #53625c;        /* texto secundario */
+  --linea: #d6dfdb;          /* separadores */
+  --linea-fuerte: #aebbb5;   /* bordes de campos */
+  --acento: #1f4a3f;         /* ciprés: acciones y marca */
+  --acento-2: #17382f;       /* ciprés al pasar el cursor */
+  --sobre-acento: #ffffff;
+  --lichen: #dbe8e2;         /* selección suave (menú activo) */
+
+  --ok: #276a49;       --ok-fondo: #dcefe4;
+  --aviso: #8a5200;    --aviso-fondo: #fbebcf;
+  --peligro: #a02f2a;  --peligro-fondo: #f6dbd8;
+  --neutro: #53625c;   --neutro-fondo: #e3e9e6;
+
+  --radio: 6px;
+  --radio-panel: 10px;
+  --lateral: 15.5rem;
 }
-body { background: var(--fondo); color: var(--texto); }
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --papel: #0e1513;
+    --superficie: #151e1b;
+    --superficie-2: #1d2824;
+    --tinta: #e6eeea;
+    --tinta-2: #9db0a9;
+    --linea: #26332e;
+    --linea-fuerte: #3b4c46;
+    --acento: #6fb9a2;
+    --acento-2: #8accb7;
+    --sobre-acento: #08130f;
+    --lichen: #1f2f29;
+
+    --ok: #7fcaa0;       --ok-fondo: #1a3326;
+    --aviso: #f0b866;    --aviso-fondo: #37290f;
+    --peligro: #f09790;  --peligro-fondo: #3b1c1a;
+    --neutro: #9db0a9;   --neutro-fondo: #212d29;
+  }
+}
+
+html { color-scheme: light dark; }
+body {
+  background: var(--papel);
+  color: var(--tinta);
+  font-family: var(--font-ui), system-ui, sans-serif;
+  font-size: 0.9375rem;           /* 15 px: cómodo para datos densos */
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;   /* las cifras se alinean en tablas y totales */
+}
+
+/* Títulos: serif sobrio. Solo el título de página y las cifras grandes; el resto de la interfaz es sans. */
+.serif { font-family: var(--font-serif), Georgia, serif; }
+h1 { font-family: var(--font-serif), Georgia, serif; font-weight: 600; letter-spacing: -0.01em; line-height: 1.2; text-wrap: balance; }
+
+/* Foco visible para quien navega con teclado. */
+:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; border-radius: 3px; }
+
+/* Enlaces del contenido */
+main a { color: var(--acento); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+main a:hover { color: var(--acento-2); text-decoration-thickness: 2px; }
+
+/* Campos de formulario: un solo aspecto en toda la aplicación (sin clases por pantalla) */
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]),
+select, textarea {
+  background: var(--superficie);
+  color: var(--tinta);
+  border: 1px solid var(--linea-fuerte);
+  border-radius: var(--radio);
+  padding: 0.4rem 0.65rem;
+  min-height: 2.25rem;
+  font: inherit;
+  max-width: 100%;
+}
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"])::placeholder, textarea::placeholder { color: var(--tinta-2); opacity: .8; }
+input:disabled, select:disabled, textarea:disabled { opacity: .6; }
+input[type="checkbox"], input[type="radio"] { accent-color: var(--acento); }
+input[type="file"] { font: inherit; color: var(--tinta-2); }
+input[type="file"]::file-selector-button { font: inherit; margin-right: .75rem; padding: .35rem .75rem; border: 1px solid var(--linea-fuerte); border-radius: var(--radio); background: var(--superficie); color: var(--tinta); cursor: pointer; }
+select { appearance: auto; }
+
+/* Botón principal usado como clase suelta por pantallas antiguas: sigue funcionando con el nuevo color. */
+button { font: inherit; }
+
+/* Tablas: densas, legibles, con cifras alineadas. */
+main table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+main thead th {
+  text-align: left; font-weight: 600; color: var(--tinta-2); font-size: 0.8125rem;
+  padding: 0.55rem 0.75rem 0.55rem 0; border-bottom: 1.5px solid var(--linea-fuerte); white-space: nowrap;
+}
+main tbody td { padding: 0.6rem 0.75rem 0.6rem 0; border-bottom: 1px solid var(--linea); vertical-align: middle; }
+main tbody tr:hover td { background: color-mix(in srgb, var(--superficie-2) 55%, transparent); }
+main tbody tr:last-child td { border-bottom-color: var(--linea-fuerte); }
+
+/* Listas de apoyo y separadores */
+hr { border-color: var(--linea); }
+details > summary { cursor: pointer; }
+
+/* Barra de estado de la flota (única pieza gráfica «de firma» del tablero) */
+.barra-flota { display: flex; height: 0.9rem; border-radius: 999px; overflow: hidden; background: var(--superficie-2); gap: 2px; }
+.barra-flota > span { display: block; min-width: 4px; }
+
+/* Movimiento: solo cuando responde a una acción, y respetando la preferencia del sistema. */
+@media (prefers-reduced-motion: no-preference) {
+  .panel-lateral { transition: transform .18s ease-out; }
+}
 
 @media print {
-  header, .no-print { display: none !important; }
+  header, nav, aside, .no-print { display: none !important; }
   body { background: #fff; color: #000; }
-  main { max-width: none; padding: 0; }
+  main { max-width: none; padding: 0; margin: 0; }
 }
