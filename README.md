@@ -35,3 +35,6 @@ sepelio-fleet/
 ./scripts/test-db.sh      # pruebas de base de datos (no requiere Supabase)
 ./scripts/test-web.sh     # tipos, lint, pruebas y build del frontend
 ```
+
+## Probar la app en local (sin Supabase)
+Ver `docs/LOCAL.md`: `./scripts/local.sh iniciar` levanta base, API e inicio de sesión locales con usuarios de prueba.
