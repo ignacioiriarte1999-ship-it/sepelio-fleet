@@ -86,6 +86,8 @@ export function CargaForm({ usuarioId, esChofer, fechaInicial, vehiculos, chofer
     setOcupado(false);
   }
 
+  // Sin un vehículo donde cargar (p. ej. un chofer sin asignación en curso) no se muestra el formulario; sí los envíos pendientes.
+  const hayDondeCargar = vehiculos.length > 0;
   const rechazadas = pendientes.filter((p) => p.estado === "rechazada");
   const enEspera = pendientes.filter((p) => p.estado === "pendiente");
 
@@ -93,7 +95,7 @@ export function CargaForm({ usuarioId, esChofer, fechaInicial, vehiculos, chofer
     <div className="space-y-6">
       {msg && <p role={msg.tono === "error" ? "alert" : "status"} className={`rounded border px-3 py-2 text-sm ${msg.tono === "error" ? "border-red-500/40 bg-red-500/10" : msg.tono === "ok" ? "border-green-600/40 bg-green-600/10" : "border-amber-500/40 bg-amber-500/10"}`}>{msg.texto}</p>}
 
-      <form onSubmit={alEnviar} className="grid gap-4">
+      {hayDondeCargar && <form onSubmit={alEnviar} className="grid gap-4">
         <label className="flex flex-col gap-1 text-sm"><span>Vehículo</span><select name="vehiculo_id" required className={clase}>{vehiculos.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>
         {!esChofer && <label className="flex flex-col gap-1 text-sm"><span>Chofer</span><select name="chofer_id" className={clase}><option value="">— sin chofer —</option>{choferes.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>}
         <label className="flex flex-col gap-1 text-sm"><span>Fecha y hora *</span><input name="fecha_hora" type="datetime-local" defaultValue={fechaInicial} required className={clase} /></label>
@@ -104,9 +106,9 @@ export function CargaForm({ usuarioId, esChofer, fechaInicial, vehiculos, chofer
         <label className="flex flex-col gap-1 text-sm"><span>Medio de pago</span><select name="medio_pago" className={clase}><option value="">—</option>{medios.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>
         {!esChofer && <label className="flex flex-col gap-1 text-sm"><span>Estación</span><select name="proveedor_id" className={clase}><option value="">—</option>{proveedores.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>}
         <label className="flex flex-col gap-1 text-sm"><span>Nº de comprobante</span><input name="nro_comprobante" className={clase} /></label>
-        <button disabled={ocupado} className="rounded bg-[var(--acento)] px-3 py-2 text-sm font-medium text-white disabled:opacity-60">{ocupado ? "Enviando…" : "Registrar carga"}</button>
+        <button disabled={ocupado} className="min-h-11 rounded-[var(--radio)] bg-[var(--acento)] px-3 py-2 text-sm font-medium text-[var(--sobre-acento)] hover:bg-[var(--acento-2)] disabled:opacity-60">{ocupado ? "Enviando…" : "Registrar carga"}</button>
         <p className="text-xs opacity-60">Si no hay señal, la carga se guarda en este dispositivo y se envía sola al reconectar. La pantalla debe estar abierta antes de perder la señal.</p>
-      </form>
+      </form>}
 
       {enEspera.length > 0 && (
         <section className="space-y-2 text-sm"><h2 className="font-semibold">Pendientes de envío ({enEspera.length})</h2>

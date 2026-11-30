@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Aviso, Titulo } from "@/components/ui";
 import { CargaForm } from "@/components/CargaForm";
 import { ahoraLocalAR } from "@/lib/fechas";
@@ -22,7 +23,10 @@ export default async function NuevaCarga() {
   return (
     <div className="mx-auto max-w-lg">
       <Titulo>Registrar carga</Titulo>
-      {esChofer && vehiculos.length === 0 && <Aviso error="No tenés una asignación en curso, y solo se puede cargar combustible en el vehículo de una asignación en curso. Pedí a un operador que inicie tu asignación." />}
+      {esChofer && vehiculos.length === 0 && <div className="mb-4 space-y-3">
+        <Aviso error="No tenés una asignación en curso, y solo se puede cargar combustible en el vehículo de una asignación en curso. Pedí a un operador que inicie tu asignación." />
+        <Link href="/" className="inline-block text-sm">← Volver al inicio</Link>
+      </div>}
       <CargaForm usuarioId={perfil.id} esChofer={esChofer} fechaInicial={ahoraLocalAR()} medios={MEDIOS_PAGO}
         vehiculos={vehiculos.map((v): [string, string] => [v.id, `${v.patente} · ${v.marca} ${v.modelo} (${v.km_actual.toLocaleString("es-AR")} km)`])}
         choferes={choferes.map((c): [string, string] => [c.id, `${c.apellido}, ${c.nombre}`])}
