@@ -31,10 +31,10 @@ insert into public.vehiculos (patente, tipo, marca, modelo, anio, combustible, c
 
 -- Proveedores y plan de mantenimiento de ejemplo (para completar los desplegables de órdenes y gastos).
 insert into public.proveedores (razon_social, cuit, tipo, contacto, telefono) values
-  ('Taller Sur', '30700000011', 'taller', 'Recepción', '11 5555-0101'),
-  ('Frenos del Oeste', '30700000028', 'taller', 'Ventas', '11 5555-0144'),
-  ('Estación Central', '30700000035', 'estacion', null, '11 5555-0190'),
-  ('Seguros del Plata', '30700000042', 'aseguradora', 'Cuentas', '11 5555-0177');
+  ('Taller Sur', '30700000016', 'taller', 'Recepción', '11 5555-0101'),
+  ('Frenos del Oeste', '30700000024', 'taller', 'Ventas', '11 5555-0144'),
+  ('Estación Central', '30700000032', 'estacion', null, '11 5555-0190'),
+  ('Seguros del Plata', '30700000040', 'aseguradora', 'Cuentas', '11 5555-0177');
 insert into public.planes_mantenimiento (tipo_vehiculo, tarea, intervalo_km, intervalo_dias) values
   ('funebre', 'Service general (aceite y filtros)', 10000, 180),
   ('funebre', 'Revisión de frenos', 20000, 365);
