@@ -22,14 +22,14 @@ export default async function NovedadesPage({ searchParams }: { searchParams: Pr
       </div>
       <div className="mb-3"><Aviso ok={q.ok} error={q.error} /></div>
       <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm">
+        <table className="oc-1 oc-3 w-full text-left text-sm">
           <thead><tr className="border-b border-black/15 dark:border-white/20"><th className="py-2">Fecha</th><th>Vehículo</th><th>Tipo</th><th>Descripción</th><th>Severidad</th><th>Estado</th></tr></thead>
           <tbody>
             {lista.map((n) => (
               <tr key={n.id} className="fila-enlace border-b border-black/5 dark:border-white/10">
                 <td className="py-2">{formatoFechaHora(n.fecha_hora)}</td>
                 <td className="font-medium">{n.vehiculos?.patente}</td><td>{n.tipo}</td>
-                <td className="max-w-64 truncate"><Link href={`/novedades/${n.id}`} className="underline">{n.descripcion}</Link></td>
+                <td className="max-w-28 truncate sm:max-w-64"><Link href={`/novedades/${n.id}`} className="underline">{n.descripcion}</Link></td>
                 <td><Insignia tono={tono[n.severidad]}>{n.severidad}</Insignia></td>
                 <td><Insignia tono={n.estado === "cerrada" || n.estado === "resuelta" ? "ok" : "aviso"}>{n.estado.replace("_", " ")}</Insignia></td>
               </tr>

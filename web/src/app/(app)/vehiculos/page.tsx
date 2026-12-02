@@ -18,7 +18,7 @@ export default async function VehiculosPage({ searchParams }: { searchParams: Pr
       <Titulo accion={puede(perfil.rol, ESCRITURA_FLOTA) ? <Link href="/vehiculos/nuevo" className={enlacePrincipal}>Nuevo vehículo</Link> : null}>Vehículos</Titulo>
       <div className="mb-3"><Aviso ok={q.ok} error={q.error} /></div>
       <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm">
+        <table className="oc-2 w-full text-left text-sm">
           <thead><tr className="border-b border-black/15 dark:border-white/20"><th className="py-2">Patente</th><th>Tipo</th><th>Unidad</th><th>Km</th><th>Estado</th></tr></thead>
           <tbody>
             {vehiculos.map((v) => (

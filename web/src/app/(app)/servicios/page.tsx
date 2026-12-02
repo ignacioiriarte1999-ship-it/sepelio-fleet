@@ -24,7 +24,7 @@ export default async function ServiciosPage({ searchParams }: { searchParams: Pr
       </div>
       <div className="mb-3"><Aviso ok={q.ok} error={q.error} /></div>
       <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm">
+        <table className="oc-2 oc-4 w-full text-left text-sm">
           <thead><tr className="border-b border-black/15 dark:border-white/20"><th className="py-2">Número</th><th>Tipo</th><th>Inicio</th><th>Origen → destino</th><th>Estado</th></tr></thead>
           <tbody>
             {lista.map((s) => (

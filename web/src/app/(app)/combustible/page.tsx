@@ -19,12 +19,24 @@ export default async function CombustiblePage({ searchParams }: { searchParams: 
       <Titulo accion={puedeCargar ? <Link href="/combustible/nueva" className={enlacePrincipal}>Registrar carga</Link> : null}>Combustible</Titulo>
       <div className="mb-3"><Aviso ok={q.ok} error={q.error} /></div>
       <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm">
+        <table className="oc-7 w-full text-left text-sm">
           <thead><tr className="border-b border-black/15 dark:border-white/20"><th className="py-2">Fecha</th><th>Vehículo</th><th className="hidden sm:table-cell">Chofer</th><th>Litros</th><th>Importe</th><th>Km</th><th></th></tr></thead>
           <tbody>
             {cargas.map((c) => (
-              <tr key={c.id} className="border-b border-black/5 align-top dark:border-white/10">
-                <td className="py-2">{formatoFechaHora(c.fecha_hora)}</td>
+              <tr key={c.id} className="relative border-b border-black/5 align-top dark:border-white/10">
+                <td className="py-2">
+                  <span className="sm:hidden">{formatoFechaHora(c.fecha_hora).slice(0, 10)}</span><span className="hidden sm:inline">{formatoFechaHora(c.fecha_hora)}</span>
+                  {puedeAnular && (
+                    <details className="mt-1 sm:hidden [&[open]>summary]:text-[var(--peligro)]">
+                      <summary className="inline-flex min-h-11 cursor-pointer items-center text-xs underline">Anular</summary>
+                      {/* La franja se superpone a la fila (no ensancha la tabla): motivo + confirmar. Tocar «Anular» de nuevo la cierra. */}
+                      <form action={anularCarga.bind(null, c.id)} className="absolute inset-y-0 left-[5.5rem] right-0 z-10 flex items-center gap-2 bg-[var(--papel)] pl-2">
+                        <input name="motivo" placeholder="Motivo (mín. 5 letras)" required minLength={5} className="min-w-0 flex-1" />
+                        <button className="min-h-11 shrink-0 rounded-[var(--radio)] border border-[var(--peligro)] px-3 text-xs text-[var(--peligro)]">Anular</button>
+                      </form>
+                    </details>
+                  )}
+                </td>
                 <td className="font-medium">{c.vehiculos?.patente ?? "—"}</td>
                 <td className="hidden sm:table-cell">{c.choferes ? `${c.choferes.apellido}, ${c.choferes.nombre}` : "—"}</td>
                 <td>{c.litros} {c.tanque_lleno && <Insignia tono="neutro">lleno</Insignia>}</td>

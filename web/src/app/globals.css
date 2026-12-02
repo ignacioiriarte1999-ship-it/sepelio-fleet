@@ -94,6 +94,9 @@ input[type="file"] { font: inherit; color: var(--tinta-2); }
 input[type="file"]::file-selector-button { font: inherit; margin-right: .75rem; padding: .35rem .75rem; border: 1px solid var(--linea-fuerte); border-radius: var(--radio); background: var(--superficie); color: var(--tinta); cursor: pointer; }
 select { appearance: auto; }
 
+/* Rótulos de formulario: mismo peso en todas las pantallas (incluidos los de marcado antiguo). */
+main form label > span:first-child { font-weight: 500; }
+
 /* Botón principal usado como clase suelta por pantallas antiguas: sigue funcionando con el nuevo color. */
 button { font: inherit; }
 
@@ -116,6 +119,19 @@ main tbody tr.fila-enlace a::after { content: ""; position: absolute; inset: 0; 
 @media (max-width: 767px) {
   main table.tabla-fija th:first-child, main table.tabla-fija td:first-child { position: sticky; left: 0; z-index: 1; background: var(--papel); padding-right: .75rem; }
   main table.tabla-fija tbody tr:hover td:first-child { background: color-mix(in srgb, var(--superficie-2) 55%, var(--papel)); }
+}
+
+/* Listados en celular: se ocultan las columnas secundarias (clases oc-N = «ocultar columna N») para que el estado y los datos clave entren sin deslizar. */
+@media (max-width: 639px) {
+  main table.oc-1 th:nth-child(1), main table.oc-1 td:nth-child(1):not([colspan]) { display: none; }
+  main table.oc-2 th:nth-child(2), main table.oc-2 td:nth-child(2):not([colspan]) { display: none; }
+  main table.oc-3 th:nth-child(3), main table.oc-3 td:nth-child(3):not([colspan]) { display: none; }
+  main table.oc-4 th:nth-child(4), main table.oc-4 td:nth-child(4):not([colspan]) { display: none; }
+  main table.oc-5 th:nth-child(5), main table.oc-5 td:nth-child(5):not([colspan]) { display: none; }
+  main table.oc-6 th:nth-child(6), main table.oc-6 td:nth-child(6):not([colspan]) { display: none; }
+  main table.oc-7 th:nth-child(7), main table.oc-7 td:nth-child(7):not([colspan]) { display: none; }
+  main table { font-size: 0.85rem; }
+  main thead th, main tbody td { padding-right: 0.5rem; }
 }
 
 /* Objetivos táctiles de 44 px en celular y pantallas táctiles. */

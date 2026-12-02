@@ -19,7 +19,7 @@ export default async function ChoferesPage({ searchParams }: { searchParams: Pro
       <Titulo accion={puede(perfil.rol, ESCRITURA_FLOTA) ? <Link href="/choferes/nuevo" className={enlacePrincipal}>Nuevo chofer</Link> : null}>Choferes</Titulo>
       <div className="mb-3"><Aviso ok={q.ok} error={q.error} /></div>
       <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm">
+        <table className="oc-2 w-full text-left text-sm">
           <thead><tr className="border-b border-black/15 dark:border-white/20"><th className="py-2">Nombre</th><th>Legajo</th><th>Licencia</th><th>Vence</th><th>Estado</th></tr></thead>
           <tbody>
             {lista.map((c) => {

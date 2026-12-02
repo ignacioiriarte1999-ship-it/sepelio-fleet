@@ -17,7 +17,7 @@ export default async function ProveedoresPage({ searchParams }: { searchParams: 
       <Titulo accion={puede(perfil.rol, ESCRITURA_FLOTA) ? <Link href="/proveedores/nuevo" className={enlacePrincipal}>Nuevo proveedor</Link> : null}>Proveedores</Titulo>
       <div className="mb-3"><Aviso ok={q.ok} error={q.error} /></div>
       <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm">
+        <table className="oc-3 oc-4 w-full text-left text-sm">
           <thead><tr className="border-b border-black/15 dark:border-white/20"><th className="py-2">Razón social</th><th>Tipo</th><th>CUIT</th><th>Contacto</th><th>Estado</th></tr></thead>
           <tbody>
             {lista.map((p) => (

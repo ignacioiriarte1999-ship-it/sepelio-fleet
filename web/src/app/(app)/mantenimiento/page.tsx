@@ -18,7 +18,7 @@ export default async function MantenimientoPage({ searchParams }: { searchParams
         {puede(perfil.rol, ESCRITURA_FLOTA) && <Link href="/mantenimiento/nueva" className={enlacePrincipal}>Nueva orden</Link>}</div>}>Mantenimiento</Titulo>
       <div className="mb-3"><Aviso ok={q.ok} error={q.error} /></div>
       <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm">
+        <table className="oc-2 oc-3 oc-5 w-full text-left text-sm">
           <thead><tr className="border-b border-black/15 dark:border-white/20"><th className="py-2">Vehículo</th><th>Tipo</th><th>Descripción</th><th>Ingreso</th><th>Egreso</th><th>Total</th><th>Estado</th></tr></thead>
           <tbody>
             {ordenes.map((o) => (
