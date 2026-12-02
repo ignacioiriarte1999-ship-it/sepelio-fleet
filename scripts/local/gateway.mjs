@@ -79,6 +79,7 @@ http.createServer(async (req, res) => {
       const u = id ? await rpc("dev_usuario", { p_id: id }) : null;
       return u ? json(res, 200, sesion(u)) : json(res, 400, { error: "invalid_grant", error_description: "Invalid login credentials", code: "invalid_credentials", msg: "Invalid login credentials" });
     }
+    if (url.pathname === "/auth/v1/health") return json(res, 200, { name: "sepelio-local-auth", description: "Autenticación local de desarrollo" });
     if (url.pathname === "/auth/v1/user") {
       const p = verificar((req.headers.authorization ?? "").replace(/^Bearer /, ""));
       const u = p?.sub ? await rpc("dev_usuario", { p_id: p.sub }) : null;

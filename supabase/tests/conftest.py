@@ -125,8 +125,8 @@ class Fab:
         self.n += 1
         patente = patente or f"AAA{self.n:03d}"
         return self.db.uno(
-            "insert into vehiculos (patente,tipo,marca,modelo,combustible,capacidad_tanque_l,estado)"
-            " values (%s,'funebre','TestMarca','TestModelo','gasoil',%s,%s) returning id",
+            "insert into vehiculos (patente,tipo,marca,modelo,combustible,capacidad_tanque_l,estado,fecha_alta)"
+            " values (%s,'funebre','TestMarca','TestModelo','gasoil',%s,%s,date '2026-01-01') returning id",
             (patente, tanque, estado))
 
     def chofer(self, perfil_id=None, licencia="2099-12-31", estado="activo"):

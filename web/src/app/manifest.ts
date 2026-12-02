@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Gestión de flota vehicular",
     start_url: "/",
     display: "standalone",
-    background_color: "#f8f7f4",
-    theme_color: "#2f4858",
+    background_color: "#f2f5f3",
+    theme_color: "#1f4a3f",
     lang: "es-AR",
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },

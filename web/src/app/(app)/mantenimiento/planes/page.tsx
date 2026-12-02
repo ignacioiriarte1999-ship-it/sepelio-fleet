@@ -19,7 +19,7 @@ export default async function PlanesPage({ searchParams }: { searchParams: Promi
     <div className="space-y-6">
       <div><Link href="/mantenimiento" className="text-sm underline">← Mantenimiento</Link><Titulo>Planes de mantenimiento</Titulo></div>
       <Aviso ok={q.ok} error={q.error} />
-      <p className="text-sm opacity-70">Los planes definen cada cuántos km o días corresponde una tarea. Los recordatorios automáticos se activan en la etapa de notificaciones.</p>
+      <p className="text-sm opacity-70">Los planes definen cada cuántos km o días corresponde una tarea. Cuando un vehículo se acerca al kilometraje o a la fecha de un plan, la aplicación genera un aviso automático.</p>
       <ul className="space-y-2 text-sm">
         {planes.map((p) => (
           <li key={p.id} className="flex flex-wrap items-center gap-3 rounded border border-black/10 px-3 py-2 dark:border-white/15">

@@ -149,3 +149,26 @@ def test_pasar_a_en_curso_revalida_disponibilidad_del_vehiculo(db, fab):
     db.q("update vehiculos set estado='fuera_de_servicio' where id=%s", (str(v),))
     e = db.savepoint_error("update asignaciones set estado='en_curso', km_inicio=10 where id=%s", (str(a),))
     assert e is not None and "disponible" in str(e)
+
+
+def test_no_se_da_de_baja_ni_se_anula_con_asignaciones_pendientes(db, fab):
+    """Una asignación programada o en curso a nombre de una ficha dada de baja/anulada reservaría el otro recurso para siempre."""
+    v = fab.vehiculo(); c = fab.chofer()
+    a = asignar(db, v, c, "2030-01-01 08:00+00", None)
+    db.sistema()
+    for sql, par in [("update vehiculos set estado='baja', fecha_baja=current_date where id=%s", v),
+                     ("update vehiculos set motivo_anulacion='error de alta' where id=%s", v),
+                     ("update choferes set estado='baja' where id=%s", c),
+                     ("update choferes set motivo_anulacion='error de alta' where id=%s", c)]:
+        e = db.savepoint_error(sql, (str(par),))
+        assert e is not None and e.pgcode == "23514" and "asignación" in str(e), sql
+    # Cancelada la asignación, ya se puede.
+    db.q("update asignaciones set estado='cancelada' where id=%s", (str(a),))
+    assert db.savepoint_error("update choferes set estado='baja' where id=%s", (str(c),)) is None
+    assert db.savepoint_error("update vehiculos set estado='baja', fecha_baja=current_date where id=%s", (str(v),)) is None
+
+
+def test_baja_y_anulacion_sin_asignaciones_siguen_funcionando(db, fab):
+    v = fab.vehiculo(); c = fab.chofer(); db.sistema()
+    assert db.savepoint_error("update vehiculos set motivo_anulacion='alta duplicada' where id=%s", (str(v),)) is None
+    assert db.savepoint_error("update choferes set motivo_anulacion='alta duplicada' where id=%s", (str(c),)) is None
