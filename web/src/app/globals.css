@@ -174,5 +174,9 @@ details > summary { cursor: pointer; }
   main table.tarjetas tbody td[data-label]::before { content: attr(data-label); color: var(--tinta-2); flex-shrink: 0; }
   main table.tarjetas tbody td[data-label] { text-align: right; max-width: none; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
   main table.tarjetas tbody td[colspan] { grid-column: 1 / -1; grid-row: auto; text-align: center; font-size: .9rem; }
+  /* Variante: el título de la tarjeta es la 2.ª columna (p. ej. la patente) y la 1.ª pasa a ser un dato más. */
+  main table.tarjetas.tarjetas-t2 tbody td:first-child { grid-column: 1 / -1; grid-row: auto; font-size: .85rem; font-weight: 400; }
+  main table.tarjetas.tarjetas-t2 tbody td:nth-child(2) { grid-column: 1 / -1; grid-row: 1; font-size: 1.05rem; font-weight: 600; display: block; }
+  main table.tarjetas tbody td.no-tarjeta { display: none; }
   main table.tarjetas tbody tr:has(td[colspan]) { display: block; border-style: dashed; }
 }
