@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { Filtros } from "@/components/Filtros";
 import { Aviso, Insignia, Titulo, enlace, enlacePrincipal } from "@/components/ui";
+import { filtrarCargas, texto } from "@/lib/filtros";
 import { formatoFechaHora } from "@/lib/fechas";
 import { CARGA_COMBUSTIBLE, puede } from "@/lib/permisos";
 import { exigirRol } from "@/lib/sesion";
@@ -8,16 +10,21 @@ import { listarCargas } from "@/modules/combustible/queries";
 
 export const dynamic = "force-dynamic";
 
-export default async function CombustiblePage({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
+export default async function CombustiblePage({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; q?: string; revision?: string }> }) {
   const perfil = await exigirRol("admin", "gerente", "operador", "chofer");
   const q = await searchParams;
-  const cargas = await listarCargas();
+  const todas = await listarCargas();
+  const fq = texto(q.q);
+  const revision = texto(q.revision) === "1";
+  const cargas = filtrarCargas(todas, { q: fq, revision });
   const puedeCargar = puede(perfil.rol, CARGA_COMBUSTIBLE);
   const puedeAnular = perfil.rol === "admin" || perfil.rol === "operador";
   return (
     <>
       <Titulo accion={puedeCargar ? <Link href="/combustible/nueva" className={enlacePrincipal}>Registrar carga</Link> : null}>Combustible</Titulo>
       <div className="mb-3"><Aviso ok={q.ok} error={q.error} /></div>
+      <Filtros ruta="/combustible" q={fq} buscar="Buscar por patente, chofer o comprobante" total={todas.length} mostrados={cargas.length}
+        casilla={{ nombre: "revision", label: "Solo a revisar", marcada: revision }} />
       <div className="overflow-x-auto">
         <table className="oc-7 w-full text-left text-sm">
           <thead><tr className="border-b border-black/15 dark:border-white/20"><th className="py-2">Fecha</th><th>Vehículo</th><th className="hidden sm:table-cell">Chofer</th><th>Litros</th><th>Importe</th><th>Km</th><th></th></tr></thead>
@@ -49,7 +56,7 @@ export default async function CombustiblePage({ searchParams }: { searchParams: 
                   </form>)}</td>
               </tr>
             ))}
-            {cargas.length === 0 && <tr><td colSpan={7} className="py-6 text-center opacity-60">Sin cargas registradas.</td></tr>}
+            {cargas.length === 0 && <tr><td colSpan={7} className="py-6 text-center opacity-60">{todas.length === 0 ? "Sin cargas registradas." : "Ninguna carga coincide con el filtro."}</td></tr>}
           </tbody>
         </table>
       </div>

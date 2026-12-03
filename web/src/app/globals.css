@@ -157,3 +157,22 @@ details > summary { cursor: pointer; }
   body { background: #fff; color: #000; }
   main { max-width: none; padding: 0; margin: 0; }
 }
+
+/* Listados en celular como tarjetas (clase «tarjetas»): cada fila es una tarjeta con título, estado arriba a la derecha y los datos con su rótulo (data-label). */
+@media (max-width: 639px) {
+  main table.tarjetas, main table.tarjetas tbody { display: block; }
+  main table.tarjetas thead { display: none; }
+  main table.tarjetas tbody tr {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: .75rem; row-gap: .15rem;
+    margin-bottom: .6rem; padding: .7rem .85rem; border: 1px solid var(--linea); border-radius: var(--radio-panel); background: var(--superficie);
+  }
+  main table.tarjetas tbody tr:hover td { background: transparent; }
+  main table.tarjetas tbody td { display: block; grid-column: 1 / -1; padding: 0; border: 0; min-width: 0; }
+  main table.tarjetas tbody td:first-child { grid-column: 1; grid-row: 1; font-size: 1.05rem; font-weight: 600; }
+  main table.tarjetas tbody td:last-child:not(:first-child) { grid-column: 2; grid-row: 1; }
+  main table.tarjetas tbody td[data-label] { display: flex; justify-content: space-between; gap: .75rem; font-size: .85rem; }
+  main table.tarjetas tbody td[data-label]::before { content: attr(data-label); color: var(--tinta-2); flex-shrink: 0; }
+  main table.tarjetas tbody td[data-label] { text-align: right; max-width: none; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+  main table.tarjetas tbody td[colspan] { grid-column: 1 / -1; grid-row: auto; text-align: center; font-size: .9rem; }
+  main table.tarjetas tbody tr:has(td[colspan]) { display: block; border-style: dashed; }
+}
