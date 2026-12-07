@@ -8,9 +8,16 @@ type Op = [string, string];
 interface Props {
   usuarioId: string; esChofer: boolean; fechaInicial: string;
   vehiculos: Op[]; choferes: Op[]; proveedores: Op[]; medios: Op[];
+  /** Último km registrado de cada vehículo y chofer de su asignación en curso (para ayudar, no para validar). */
+  kmActual?: Record<string, number>; choferSugerido?: Record<string, string>;
 }
 const CAMPOS = ["vehiculo_id", "chofer_id", "fecha_hora", "km", "litros", "importe_total", "medio_pago", "proveedor_id", "nro_comprobante"] as const;
 const clase = "w-full rounded border border-[var(--borde-campo)] bg-transparent px-3 py-2 text-sm";
+
+/** Más km que esto entre dos cargas suele ser un error de tipeo (un dígito de más): se avisa, no se bloquea. */
+const SALTO_KM = 5000;
+const miles = (n: number) => n.toLocaleString("es-AR");
+const pesos = (n: number) => n.toLocaleString("es-AR", { style: "currency", currency: "ARS" });
 
 type Envio = ResultadoEnvio & { aviso?: string | null; sesion?: boolean };
 
@@ -28,7 +35,7 @@ async function enviar(datos: Record<string, string>, id: string): Promise<Envio>
   }
 }
 
-export function CargaForm({ usuarioId, esChofer, fechaInicial, vehiculos, choferes, proveedores, medios }: Props) {
+export function CargaForm({ usuarioId, esChofer, fechaInicial, vehiculos, choferes, proveedores, medios, kmActual = {}, choferSugerido = {} }: Props) {
   const router = useRouter();
   const cola = useMemo(() => crearCola(almacenIndexedDB()), []);
   const [idCliente, setIdCliente] = useState(() => crypto.randomUUID());
@@ -37,6 +44,23 @@ export function CargaForm({ usuarioId, esChofer, fechaInicial, vehiculos, chofer
   const [ocupado, setOcupado] = useState(false);
   const enSync = useRef(false);
   const etiqueta = useMemo(() => Object.fromEntries(vehiculos), [vehiculos]);
+  // Con un solo vehículo posible (p. ej. el chofer con su asignación) se elige solo; si no, hay que elegirlo a propósito.
+  const vehiculoInicial = vehiculos.length === 1 ? vehiculos[0]![0] : "";
+  const [vehiculo, setVehiculo] = useState(vehiculoInicial);
+  const [chofer, setChofer] = useState(choferSugerido[vehiculoInicial] ?? "");
+  const [km, setKm] = useState("");
+  const [litros, setLitros] = useState("");
+  const [importe, setImporte] = useState("");
+  const ultimoKm = vehiculo ? kmActual[vehiculo] : undefined;
+  const kmNum = Number(km);
+  const precioLitro = Number(litros) > 0 && Number(importe) > 0 ? Number(importe) / Number(litros) : null;
+
+  function elegirVehiculo(id: string) {
+    // Si el chofer estaba vacío o era el sugerido del vehículo anterior, se propone el del nuevo vehículo.
+    if (!chofer || chofer === choferSugerido[vehiculo]) setChofer(choferSugerido[id] ?? "");
+    setVehiculo(id);
+  }
+  function limpiar() { setVehiculo(vehiculoInicial); setChofer(choferSugerido[vehiculoInicial] ?? ""); setKm(""); setLitros(""); setImporte(""); }
 
   const refrescar = useCallback(async () => { try { setPendientes(await cola.delUsuario(usuarioId)); } catch { /* IndexedDB no disponible */ } }, [cola, usuarioId]);
 
@@ -77,7 +101,7 @@ export function CargaForm({ usuarioId, esChofer, fechaInicial, vehiculos, chofer
     try {
       await cola.encolar(usuarioId, idCliente, datos);
       setIdCliente(crypto.randomUUID());
-      form.reset();
+      form.reset(); limpiar();
       setMsg({ tono: "aviso", texto: r.sesion ? "Tu sesión venció. La carga quedó guardada en este dispositivo: ingresá de nuevo y se enviará sola." : "Sin conexión. La carga quedó guardada en este dispositivo y se enviará sola cuando vuelva la señal. No cierres sesión hasta entonces." });
       await refrescar();
     } catch {
@@ -96,12 +120,27 @@ export function CargaForm({ usuarioId, esChofer, fechaInicial, vehiculos, chofer
       {msg && <p role={msg.tono === "error" ? "alert" : "status"} className={`rounded border px-3 py-2 text-sm ${msg.tono === "error" ? "border-red-500/40 bg-red-500/10" : msg.tono === "ok" ? "border-green-600/40 bg-green-600/10" : "border-amber-500/40 bg-amber-500/10"}`}>{msg.texto}</p>}
 
       {hayDondeCargar && <form onSubmit={alEnviar} className="grid gap-4">
-        <label className="flex flex-col gap-1 text-sm"><span>Vehículo</span><select name="vehiculo_id" required className={clase}>{vehiculos.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>
-        {!esChofer && <label className="flex flex-col gap-1 text-sm"><span>Chofer</span><select name="chofer_id" className={clase}><option value="">— sin chofer —</option>{choferes.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>}
+        <label className="flex flex-col gap-1 text-sm"><span>Vehículo *</span>
+          <select name="vehiculo_id" required value={vehiculo} onChange={(e) => elegirVehiculo(e.target.value)} className={clase}>
+            {vehiculos.length > 1 && <option value="" disabled>Elegí el vehículo</option>}
+            {vehiculos.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+          </select></label>
+        {!esChofer && <label className="flex flex-col gap-1 text-sm"><span>Chofer</span>
+          <select name="chofer_id" value={chofer} onChange={(e) => setChofer(e.target.value)} className={clase}><option value="">— sin chofer —</option>{choferes.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>
+          {chofer && chofer === choferSugerido[vehiculo] && <span className="text-xs opacity-60">Es el chofer de la asignación en curso de este vehículo.</span>}</label>}
         <label className="flex flex-col gap-1 text-sm"><span>Fecha y hora *</span><input name="fecha_hora" type="datetime-local" defaultValue={fechaInicial} required className={clase} /></label>
-        <label className="flex flex-col gap-1 text-sm"><span>Kilometraje del tablero *</span><input name="km" type="number" inputMode="numeric" step="1" required className={clase} /><span className="text-xs opacity-60">Debe ser igual o mayor al último registrado</span></label>
-        <label className="flex flex-col gap-1 text-sm"><span>Litros *</span><input name="litros" type="number" inputMode="decimal" step="0.01" required className={clase} /></label>
-        <label className="flex flex-col gap-1 text-sm"><span>Importe total ($) *</span><input name="importe_total" type="number" inputMode="decimal" step="0.01" required className={clase} /></label>
+        <label className="flex flex-col gap-1 text-sm"><span>Kilometraje del tablero *</span>
+          <input name="km" type="number" inputMode="numeric" step="1" min="0" required value={km} onChange={(e) => setKm(e.target.value)} className={clase} />
+          <span className="text-xs opacity-60" aria-live="polite">
+            {ultimoKm === undefined ? "Debe ser igual o mayor al último registrado del vehículo."
+              : km === "" ? `Último registrado: ${miles(ultimoKm)} km.`
+              : kmNum < ultimoKm ? <strong className="text-[var(--peligro)]">Es menor al último registrado ({miles(ultimoKm)} km): revisá el número.</strong>
+              : kmNum - ultimoKm > SALTO_KM ? <strong className="text-[var(--aviso)]">Son {miles(kmNum - ultimoKm)} km más que el último registro ({miles(ultimoKm)} km): ¿está bien el número?</strong>
+              : `${miles(kmNum - ultimoKm)} km desde el último registro (${miles(ultimoKm)} km).`}
+          </span></label>
+        <label className="flex flex-col gap-1 text-sm"><span>Litros *</span><input name="litros" type="number" inputMode="decimal" step="0.01" min="0.01" max="999" required value={litros} onChange={(e) => setLitros(e.target.value)} className={clase} /></label>
+        <label className="flex flex-col gap-1 text-sm"><span>Importe total ($) *</span><input name="importe_total" type="number" inputMode="decimal" step="0.01" min="0.01" required value={importe} onChange={(e) => setImporte(e.target.value)} className={clase} />
+          {precioLitro !== null && <span className="text-xs opacity-60" aria-live="polite">Precio por litro: {pesos(precioLitro)}</span>}</label>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="tanque_lleno" className="size-5" /> Llené el tanque</label>
         <label className="flex flex-col gap-1 text-sm"><span>Medio de pago</span><select name="medio_pago" className={clase}><option value="">—</option>{medios.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>
         {!esChofer && <label className="flex flex-col gap-1 text-sm"><span>Estación</span><select name="proveedor_id" className={clase}><option value="">—</option>{proveedores.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>}

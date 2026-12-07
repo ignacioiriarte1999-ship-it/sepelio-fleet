@@ -17,7 +17,7 @@ permitidas_a_usuarios as (
     'verificar_cadena_auditoria_admin','registrar_carga','guardar_whatsapp','whatsapp_habilitado','hoy_ar','mfa_obligatorio',
     'huerfanos_storage','km_recorridos','informe_flota','informe_servicios','resumen_operativo','cumplimiento_preventivo',
     'novedades_por_chofer','iniciar_asignacion','cerrar_asignacion','cancelar_asignacion','distribuir_gasto',
-    'distribuir_gasto_servicios']) as nombre
+    'distribuir_gasto_servicios','marcar_carga_revisada']) as nombre
 )
 select * from (
   select 'seguridad' as categoria, 'Existen las 29 tablas del sistema' as control,

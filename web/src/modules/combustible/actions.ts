@@ -16,3 +16,13 @@ export async function anularCarga(id: string, formData: FormData) {
   revalidatePath("/combustible");
   exito("/combustible", "Carga anulada (su lectura de odómetro también)");
 }
+
+/** La carga marcada «revisar» está bien: se quita la marca (y la de su lectura de km). Lo controla la base. */
+export async function marcarRevisada(id: string) {
+  await exigirRol("admin", "operador");
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("marcar_carga_revisada", { p_carga: id });
+  if (error) fallar("/combustible", mensajeDeError(error));
+  revalidatePath("/combustible");
+  exito("/combustible", "Carga dada por revisada");
+}

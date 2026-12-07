@@ -5,7 +5,7 @@ import { filtrarCargas, texto } from "@/lib/filtros";
 import { formatoFechaHora } from "@/lib/fechas";
 import { CARGA_COMBUSTIBLE, puede } from "@/lib/permisos";
 import { exigirRol } from "@/lib/sesion";
-import { anularCarga } from "@/modules/combustible/actions";
+import { anularCarga, marcarRevisada } from "@/modules/combustible/actions";
 import { listarCargas } from "@/modules/combustible/queries";
 
 export const dynamic = "force-dynamic";
@@ -36,7 +36,15 @@ export default async function CombustiblePage({ searchParams }: { searchParams: 
                 <td data-label="Chofer" className="hidden sm:table-cell">{c.choferes ? `${c.choferes.apellido}, ${c.choferes.nombre}` : "—"}</td>
                 <td data-label="Litros"><span>{c.litros} {c.tanque_lleno && <Insignia tono="neutro">lleno</Insignia>}</span></td>
                 <td data-label="Importe">${c.importe_total.toLocaleString("es-AR")}</td>
-                <td data-label="Km"><span>{c.km.toLocaleString("es-AR")} {c.requiere_revision && <span title={c.motivo_revision ?? ""}><Insignia tono="aviso">revisar</Insignia></span>}</span></td>
+                <td data-label="Km">
+                  <span>{c.km.toLocaleString("es-AR")} {c.requiere_revision && <Insignia tono="aviso">revisar</Insignia>}</span>
+                  {c.requiere_revision && (
+                    <span className="mt-1 block max-w-xs text-xs text-[var(--tinta-2)]">
+                      {c.motivo_revision}
+                      {puedeAnular && <form action={marcarRevisada.bind(null, c.id)} className="mt-1"><button className="inline-flex min-h-11 items-center underline md:min-h-0">Dar por revisada</button></form>}
+                    </span>
+                  )}
+                </td>
                 {puedeAnular && (
                   <td className="sm:hidden">
                     <details className="[&[open]>summary]:text-[var(--peligro)]">

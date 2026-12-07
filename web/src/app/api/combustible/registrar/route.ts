@@ -16,7 +16,7 @@ export async function POST(request: Request) {
   const s = await obtenerSesion();
   if (!s) return NextResponse.json({ ok: false, error: "Sesión vencida" }, { status: 401 });
   const perfil = s.perfil;
-  if (!perfil?.activo || s.mfaPendiente || !["admin", "operador", "chofer"].includes(perfil.rol)) return NextResponse.json({ ok: false, error: "Sin permiso" }, { status: 403 });
+  if (!perfil?.activo || s.mfaPendiente || s.debeCambiarClave || !["admin", "operador", "chofer"].includes(perfil.rol)) return NextResponse.json({ ok: false, error: "Sin permiso" }, { status: 403 });
 
   const crudo = await request.text();
   if (crudo.length > MAX_BYTES) return NextResponse.json({ ok: false, error: "Pedido demasiado grande" }, { status: 413 });

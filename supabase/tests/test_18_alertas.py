@@ -233,3 +233,22 @@ def test_usuarios_no_pueden_invocar_las_funciones(db, fab):
     for sql in ("select generar_alertas()", "select avisar(array[]::uuid[],'x','t','c','/','k')", "select resolver_avisos('x')"):
         e = db.savepoint_error(sql)
         assert e is not None and e.pgcode == "42501", sql
+
+
+def test_operador_da_por_revisada_una_carga_y_se_limpia_su_lectura(db, fab):
+    adm = fab.usuario("admin"); op = fab.usuario("operador"); con = fab.usuario("consulta")
+    v = fab.vehiculo("AM999JJ"); fab.lectura(v, 1000, "now() - interval '1 day'"); db.sistema()
+    c = db.uno("insert into cargas_combustible (vehiculo_id,fecha_hora,litros,precio_litro,importe_total,km) "
+               "values (%s, now() - interval '30 minutes', 40, 1000, 40000, 9000) returning id", (str(v),))
+    db.como(con)
+    e = db.savepoint_error("select marcar_carga_revisada(%s)", (str(c),))
+    assert e is not None and e.pgcode == "42501"
+    db.como(op)
+    db.q("select marcar_carga_revisada(%s)", (str(c),))
+    db.sistema()
+    assert db.q("select c.requiere_revision, l.requiere_revision, c.motivo_revision is not null from cargas_combustible c "
+                "join lecturas_odometro l on l.id = c.lectura_odometro_id where c.id=%s", (str(c),)) == [(False, False, True)]
+    assert avisos(db, adm, "combustible")[0][2] is True               # el aviso queda leído
+    db.como(op)
+    e = db.savepoint_error("select marcar_carga_revisada(%s)", (str(c),))
+    assert e is not None and "ya estaba revisada" in str(e)

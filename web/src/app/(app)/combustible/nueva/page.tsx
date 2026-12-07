@@ -16,8 +16,12 @@ export default async function NuevaCarga() {
   const perfil = await exigirRol(...CARGA_COMBUSTIBLE);
   const esChofer = perfil.rol === "chofer";
   // El chofer solo puede cargar en el vehículo de una asignación EN CURSO (lo exige la base): no se le ofrece otro.
-  const enCurso = esChofer ? new Set((await listarAsignaciones("en_curso")).map((a) => a.vehiculo_id)) : null;
+  const asignadas = await listarAsignaciones("en_curso");
+  const enCurso = esChofer ? new Set(asignadas.map((a) => a.vehiculo_id)) : null;
   const vehiculos = (await listarVehiculos()).filter((v) => v.estado !== "baja" && (!enCurso || enCurso.has(v.id)));
+  // Ayudas del formulario: último km de cada vehículo y chofer de su asignación en curso (se propone, se puede cambiar).
+  const kmActual = Object.fromEntries(vehiculos.map((v) => [v.id, v.km_actual]));
+  const choferSugerido = Object.fromEntries(asignadas.map((a) => [a.vehiculo_id, a.chofer_id]));
   const choferes = esChofer ? [] : (await listarChoferes()).filter((c) => c.estado === "activo");
   const proveedores = esChofer ? [] : (await listarProveedores()).filter((p) => p.activo && p.tipo === "estacion");
   return (
@@ -28,7 +32,8 @@ export default async function NuevaCarga() {
         <Link href="/" className="inline-block text-sm">← Volver al inicio</Link>
       </div>}
       <CargaForm usuarioId={perfil.id} esChofer={esChofer} fechaInicial={ahoraLocalAR()} medios={MEDIOS_PAGO}
-        vehiculos={vehiculos.map((v): [string, string] => [v.id, `${v.patente} · ${v.marca} ${v.modelo} (${v.km_actual.toLocaleString("es-AR")} km)`])}
+        kmActual={kmActual} choferSugerido={choferSugerido}
+        vehiculos={vehiculos.map((v): [string, string] => [v.id, `${v.patente} · ${v.marca} ${v.modelo}`])}
         choferes={choferes.map((c): [string, string] => [c.id, `${c.apellido}, ${c.nombre}`])}
         proveedores={proveedores.map((p): [string, string] => [p.id, p.razon_social])} />
     </div>
