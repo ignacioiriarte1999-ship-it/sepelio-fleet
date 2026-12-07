@@ -1,10 +1,10 @@
 import { createClient } from "@/lib/supabase/server";
 
-export interface NotificacionFila { id: string; titulo: string; cuerpo: string | null; link: string | null; leida_at: string | null; creado_at: string; urgente: boolean }
+export interface NotificacionFila { id: string; titulo: string; cuerpo: string | null; link: string | null; leida_at: string | null; creado_at: string; urgente: boolean; tipo: string }
 
-export async function listarNotificaciones(limite = 100): Promise<NotificacionFila[]> {
+export async function listarNotificaciones(limite = 200): Promise<NotificacionFila[]> {
   const supabase = await createClient();
-  const { data } = await supabase.from("notificaciones").select("id,titulo,cuerpo,link,leida_at,creado_at,urgente").is("anulado_at", null)
+  const { data } = await supabase.from("notificaciones").select("id,titulo,cuerpo,link,leida_at,creado_at,urgente,tipo").is("anulado_at", null)
     .order("creado_at", { ascending: false }).limit(limite);
   return (data ?? []) as NotificacionFila[];
 }
