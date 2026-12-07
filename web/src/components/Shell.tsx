@@ -54,7 +54,7 @@ function Avisos({ hrefAvisos, sinLeer, compacto }: { hrefAvisos: string; sinLeer
     <Link href={hrefAvisos} className="relative inline-flex items-center gap-2 rounded-[var(--radio)] px-2.5 py-1.5 text-sm hover:bg-[var(--superficie-2)]" aria-label={`Avisos, ${sinLeer} sin leer`}>
       <Icono nombre="avisos" className="text-[var(--tinta-2)]" />
       {!compacto && "Avisos"}
-      {sinLeer > 0 && <span className="min-w-5 rounded-full bg-[var(--peligro)] px-1.5 text-center text-xs font-semibold leading-5 text-white">{sinLeer > 99 ? "99+" : sinLeer}</span>}
+      {sinLeer > 0 && <span className="min-w-5 rounded-full bg-[var(--peligro)] px-1.5 text-center text-xs font-semibold leading-5 text-[var(--sobre-peligro)]">{sinLeer > 99 ? "99+" : sinLeer}</span>}
     </Link>
   );
 }

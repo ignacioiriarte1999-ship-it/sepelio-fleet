@@ -45,7 +45,7 @@ export function MfaForm({ modo, factorId }: { modo: Modo; factorId?: string }) {
           className="rounded border border-black/20 bg-transparent px-3 py-2 text-lg tracking-widest dark:border-white/25" />
       </label>
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
-      <button disabled={ocupado} className="rounded bg-[var(--acento)] px-3 py-2 font-medium text-white disabled:opacity-60">{ocupado ? "Verificando…" : "Verificar"}</button>
+      <button disabled={ocupado} className="rounded bg-[var(--acento)] px-3 py-2 font-medium text-[var(--sobre-acento)] disabled:opacity-60">{ocupado ? "Verificando…" : "Verificar"}</button>
     </form>
   );
 
@@ -55,7 +55,7 @@ export function MfaForm({ modo, factorId }: { modo: Modo; factorId?: string }) {
       <div className="flex flex-col gap-3 text-sm">
         <p>Para proteger los datos de la flota, las cuentas de administración necesitan un segundo paso con una aplicación autenticadora (Google Authenticator, Microsoft Authenticator, Authy, 1Password…).</p>
         {error && <p role="alert" className="text-red-600">{error}</p>}
-        <button onClick={iniciar} disabled={ocupado} className="rounded bg-[var(--acento)] px-3 py-2 font-medium text-white disabled:opacity-60">{ocupado ? "Preparando…" : "Configurar autenticador"}</button>
+        <button onClick={iniciar} disabled={ocupado} className="rounded bg-[var(--acento)] px-3 py-2 font-medium text-[var(--sobre-acento)] disabled:opacity-60">{ocupado ? "Preparando…" : "Configurar autenticador"}</button>
       </div>
     );
   }

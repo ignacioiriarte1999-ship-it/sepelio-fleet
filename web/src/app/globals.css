@@ -22,7 +22,7 @@
 
   --ok: #276a49;       --ok-fondo: #dcefe4;
   --aviso: #8a5200;    --aviso-fondo: #fbebcf;
-  --peligro: #a02f2a;  --peligro-fondo: #f6dbd8;
+  --peligro: #a02f2a;  --peligro-fondo: #f6dbd8;  --sobre-peligro: #ffffff;
   --neutro: #53625c;   --neutro-fondo: #e3e9e6;
 
   --radio: 6px;
@@ -46,7 +46,7 @@
 
     --ok: #7fcaa0;       --ok-fondo: #1a3326;
     --aviso: #f0b866;    --aviso-fondo: #37290f;
-    --peligro: #f09790;  --peligro-fondo: #3b1c1a;
+    --peligro: #f09790;  --peligro-fondo: #3b1c1a;  --sobre-peligro: #2a0f0d;
     --neutro: #9db0a9;   --neutro-fondo: #212d29;
   }
 }
