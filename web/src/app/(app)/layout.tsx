@@ -10,6 +10,7 @@ export const dynamic = "force-dynamic";
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const s = await obtenerSesion();
   if (s?.mfaPendiente) redirect("/mfa");
+  if (s?.debeCambiarClave) redirect("/cuenta/clave");
   const rol = s?.perfil?.activo ? s.perfil.rol : undefined;
   const sinLeer = rol ? await contarNoLeidas() : 0;
   return (

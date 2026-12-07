@@ -73,6 +73,7 @@ export function Shell({ grupos, esChofer, email, sinLeer, hrefAvisos, salir, rut
         <div className="space-y-2 border-t border-[var(--linea)] pt-4">
           <Avisos hrefAvisos={hrefAvisos} sinLeer={sinLeer} />
           <p className="truncate px-3 text-xs text-[var(--tinta-2)]" title={email}>{email}</p>
+          <Link href="/cuenta/clave" className="block px-3 text-xs text-[var(--tinta-2)] underline hover:text-[var(--tinta)]">Cambiar contraseña</Link>
           <form action={salir}>
             <button className="flex w-full items-center gap-3 rounded-[var(--radio)] px-3 py-2 text-left text-sm text-[var(--tinta-2)] hover:bg-[var(--superficie-2)] hover:text-[var(--tinta)]">
               <Icono nombre="salir" />Salir
@@ -99,6 +100,7 @@ export function Shell({ grupos, esChofer, email, sinLeer, hrefAvisos, salir, rut
               <div className="flex-1"><Navegacion grupos={grupos} pathname={pathname} /></div>
               <div className="space-y-2 border-t border-[var(--linea)] pt-3">
                 <p className="truncate px-3 text-xs text-[var(--tinta-2)]">{email}</p>
+                <Link href="/cuenta/clave" className="flex min-h-11 items-center px-3 text-sm underline">Cambiar contraseña</Link>
                 <form action={salir}><button className="flex w-full items-center gap-3 rounded-[var(--radio)] px-3 py-2.5 text-left text-sm hover:bg-[var(--superficie-2)]"><Icono nombre="salir" />Salir</button></form>
               </div>
             </div>

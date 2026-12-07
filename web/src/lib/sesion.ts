@@ -20,7 +20,9 @@ export const obtenerSesion = cache(async () => {
     const [{ data: aal }, { data: oblig }] = await Promise.all([supabase.auth.mfa.getAuthenticatorAssuranceLevel(), supabase.rpc("mfa_obligatorio")]);
     mfaPendiente = requiereMfa(p.rol, aal?.currentLevel, oblig !== false);
   }
-  return { user: data.user, perfil: p, mfaPendiente };
+  // Contraseña temporal (la puso un admin al crear la cuenta o al restablecerla): hay que cambiarla antes de seguir.
+  const debeCambiarClave = data.user.app_metadata?.debe_cambiar_clave === true;
+  return { user: data.user, perfil: p, mfaPendiente, debeCambiarClave };
 });
 
 /** Exige sesión, cuenta activa y (opcional) uno de los roles. Devuelve el perfil. */
@@ -29,6 +31,7 @@ export async function exigirRol(...roles: RolUsuario[]): Promise<Perfil> {
   if (!s) redirect("/login");
   if (!s.perfil?.activo) redirect("/sin-acceso");
   if (s.mfaPendiente) redirect("/mfa");
+  if (s.debeCambiarClave) redirect("/cuenta/clave");
   if (roles.length > 0 && !roles.includes(s.perfil.rol)) redirect("/sin-acceso?motivo=rol");
   return s.perfil;
 }
