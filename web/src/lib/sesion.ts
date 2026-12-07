@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
-import { requiereMfa, ROLES_CON_MFA } from "@/lib/mfa";
+import { MFA_ACTIVO, requiereMfa, ROLES_CON_MFA } from "@/lib/mfa";
 import type { Perfil, RolUsuario } from "@/types/database";
 
 export const obtenerSesion = cache(async () => {
@@ -16,7 +16,7 @@ export const obtenerSesion = cache(async () => {
   const p = (perfil as Perfil | null) ?? null;
   // Segundo factor: la BD ya le niega todo a un admin/gerente sin aal2; acá se lo lleva a configurarlo/verificarlo.
   let mfaPendiente = false;
-  if (p?.activo && ROLES_CON_MFA.includes(p.rol)) {
+  if (MFA_ACTIVO && p?.activo && ROLES_CON_MFA.includes(p.rol)) {
     const [{ data: aal }, { data: oblig }] = await Promise.all([supabase.auth.mfa.getAuthenticatorAssuranceLevel(), supabase.rpc("mfa_obligatorio")]);
     mfaPendiente = requiereMfa(p.rol, aal?.currentLevel, oblig !== false);
   }

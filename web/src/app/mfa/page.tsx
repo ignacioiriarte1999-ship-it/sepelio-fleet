@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { cerrarSesion } from "@/app/login/actions";
 import { MfaForm } from "@/components/MfaForm";
+import { MFA_ACTIVO } from "@/lib/mfa";
 import { obtenerSesion } from "@/lib/sesion";
 import { createClient } from "@/lib/supabase/server";
 
@@ -8,6 +9,7 @@ export const dynamic = "force-dynamic";
 
 /** Segundo factor obligatorio para admin y gerente. Sin esto la base de datos no les concede ningún permiso. */
 export default async function MfaPage() {
+  if (!MFA_ACTIVO) redirect("/"); // Segundo factor apagado por ahora (ver lib/mfa.ts).
   const s = await obtenerSesion();
   if (!s) redirect("/login");
   if (!s.mfaPendiente) redirect("/");
