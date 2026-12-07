@@ -1,4 +1,4 @@
-import { Aviso, Boton, Campo, Seleccion, Titulo } from "@/components/ui";
+import { Aviso, FaltanDatos, Boton, Campo, Seleccion, Titulo } from "@/components/ui";
 import { hoyAR } from "@/lib/fechas";
 import { ESCRITURA_FLOTA } from "@/lib/permisos";
 import { exigirRol } from "@/lib/sesion";
@@ -19,6 +19,11 @@ export default async function NuevaOrden({ searchParams }: { searchParams: Promi
     <div className="max-w-xl">
       <Titulo>Nueva orden de mantenimiento</Titulo>
       <div className="mb-3"><Aviso error={q.error} /></div>
+      {vehiculos.length === 0 ? (
+        <FaltanDatos titulo="Todavía no hay vehículos cargados" enlaces={[{ href: "/vehiculos/nuevo", texto: "Cargar un vehículo" }]}>
+          Para abrir una orden de mantenimiento primero tiene que existir el vehículo en el sistema.
+        </FaltanDatos>
+      ) : (
       <form action={crearOrden} className="grid gap-4 sm:grid-cols-2">
         <Seleccion label="Vehículo" nombre="vehiculo_id" opciones={vehiculos.map((v) => [v.id, `${v.patente} · ${v.marca} ${v.modelo} (${v.km_actual.toLocaleString("es-AR")} km)`])} />
         <Seleccion label="Tipo" nombre="tipo" opciones={[["preventivo", "Preventivo"], ["correctivo", "Correctivo"]]} />
@@ -32,6 +37,7 @@ export default async function NuevaOrden({ searchParams }: { searchParams: Promi
         <p className="text-xs opacity-60 sm:col-span-2">Al abrir la orden el vehículo pasa a «en taller» y no puede asignarse. Los costos finales se confirman al cerrarla.</p>
         <div className="sm:col-span-2"><Boton>Abrir orden</Boton></div>
       </form>
+      )}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { Aviso, Boton, Campo, Seleccion, Titulo } from "@/components/ui";
+import { Aviso, FaltanDatos, Boton, Campo, Seleccion, Titulo } from "@/components/ui";
 import { ahoraLocalAR } from "@/lib/fechas";
 import { exigirRol } from "@/lib/sesion";
 import { listarChoferes } from "@/modules/choferes/queries";
@@ -22,6 +22,12 @@ export default async function NuevaNovedad({ searchParams }: { searchParams: Pro
     <div className="mx-auto max-w-lg">
       <Titulo>Reportar novedad</Titulo>
       <div className="mb-3"><Aviso error={q.error} /></div>
+      {vehiculos.length === 0 ? (
+        <FaltanDatos titulo="No hay vehículos para reportar una novedad"
+          enlaces={esChofer ? [] : [{ href: "/vehiculos/nuevo", texto: "Cargar un vehículo" }]}>
+          {esChofer ? "Todavía no tenés vehículos asignados. Pedile a un operador que te asigne uno." : "Toda novedad corresponde a un vehículo: primero tiene que estar cargado en el sistema."}
+        </FaltanDatos>
+      ) : (
       <form action={crearNovedad} className="grid gap-4">
         <Seleccion label="Vehículo" nombre="vehiculo_id" defecto={vehiculos[0]?.id} opciones={vehiculos.map((v) => [v.id, `${v.patente} · ${v.marca} ${v.modelo}`])} />
         {!esChofer && <Seleccion label="Chofer involucrado" nombre="chofer_id" opciones={[["", "—"], ...choferes.map((c): [string, string] => [c.id, `${c.apellido}, ${c.nombre}`])]} />}
@@ -34,6 +40,7 @@ export default async function NuevaNovedad({ searchParams }: { searchParams: Pro
         {!esChofer && <><Campo label="Monto (multas o daños, $)" nombre="monto" tipo="number" modo="decimal" paso="0.01" /><Campo label="Vencimiento de pago" nombre="vencimiento_pago" tipo="date" /></>}
         <Boton>Registrar novedad</Boton>
       </form>
+      )}
     </div>
   );
 }

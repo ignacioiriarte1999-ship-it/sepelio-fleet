@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Aviso, Titulo } from "@/components/ui";
+import { Aviso, FaltanDatos, Titulo } from "@/components/ui";
 import { CargaForm } from "@/components/CargaForm";
 import { ahoraLocalAR } from "@/lib/fechas";
 import { CARGA_COMBUSTIBLE } from "@/lib/permisos";
@@ -31,6 +31,11 @@ export default async function NuevaCarga() {
         <Aviso error="No tenés una asignación en curso, y solo se puede cargar combustible en el vehículo de una asignación en curso. Pedí a un operador que inicie tu asignación." />
         <Link href="/" className="inline-block text-sm">← Volver al inicio</Link>
       </div>}
+      {!esChofer && vehiculos.length === 0 && (
+        <FaltanDatos titulo="Todavía no hay vehículos cargados" enlaces={[{ href: "/vehiculos/nuevo", texto: "Cargar un vehículo" }]}>
+          Para registrar una carga de combustible primero tiene que existir el vehículo en el sistema.
+        </FaltanDatos>
+      )}
       <CargaForm usuarioId={perfil.id} esChofer={esChofer} fechaInicial={ahoraLocalAR()} medios={MEDIOS_PAGO}
         kmActual={kmActual} choferSugerido={choferSugerido}
         vehiculos={vehiculos.map((v): [string, string] => [v.id, `${v.patente} · ${v.marca} ${v.modelo}`])}

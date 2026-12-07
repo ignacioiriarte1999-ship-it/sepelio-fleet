@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 /** Mensajes de resultado: una franja con borde lateral del color del estado (siempre acompañada de texto). */
@@ -88,3 +89,21 @@ export const enlacePrincipal = "boton-principal inline-flex min-h-11 items-cente
 export const botonPrincipal = "min-h-11 rounded-[var(--radio)] bg-[var(--acento)] px-3.5 py-1.5 text-sm font-medium text-[var(--sobre-acento)] hover:bg-[var(--acento-2)] md:min-h-9";
 
 export const enlace = "inline-flex min-h-11 items-center md:min-h-9 rounded-[var(--radio)] border border-[var(--linea-fuerte)] bg-[var(--superficie)] px-3 py-1.5 text-sm font-medium hover:bg-[var(--superficie-2)]";
+
+/**
+ * Pantalla de alta que todavía no se puede usar porque falta un dato previo (p. ej. no hay vehículos).
+ * Explica qué falta y lleva a cargarlo, en vez de mostrar un formulario con listas vacías.
+ */
+export function FaltanDatos({ titulo, children, enlaces = [] }: { titulo: string; children: ReactNode; enlaces?: { href: string; texto: string }[] }) {
+  return (
+    <div role="status" className="space-y-3 rounded-[var(--radio)] border border-[var(--linea-fuerte)] bg-[var(--superficie)] px-4 py-4 text-sm">
+      <p className="font-semibold">{titulo}</p>
+      <div className="text-[var(--tinta-2)]">{children}</div>
+      {enlaces.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {enlaces.map((e, i) => <Link key={e.href} href={e.href} className={i === 0 ? enlacePrincipal : enlace}>{e.texto}</Link>)}
+        </div>
+      )}
+    </div>
+  );
+}
