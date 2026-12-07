@@ -31,7 +31,7 @@ export function SeccionDocumentos({ entidad, entidadId, documentos, puedeEscribi
               {d.archivo_id && <a href={`/api/documentos/${d.id}/descargar`} className="underline">Ver archivo</a>}
               {puedeEscribir && (
                 <form action={anularDocumento.bind(null, entidad, entidadId, d.id)} className="ml-auto flex gap-2">
-                  <input name="motivo" placeholder="Motivo para anular" required minLength={5} className="rounded border border-black/20 bg-transparent px-2 py-1 text-xs dark:border-white/25" />
+                  <input name="motivo" placeholder="Motivo para anular" required minLength={5} className="rounded border border-[var(--borde-campo)] bg-transparent px-2 py-1 text-xs" />
                   <button className="text-xs underline">Anular</button>
                 </form>
               )}

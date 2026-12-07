@@ -107,7 +107,7 @@ export default async function ServicioPage({ params, searchParams }: { params: P
             <Campo label="Origen" nombre="origen" defecto={s.origen} />
             <Campo label="Destino" nombre="destino" defecto={s.destino} />
             <label className="flex flex-col gap-1 text-sm sm:col-span-2"><span>Observaciones</span>
-              <textarea name="observaciones" rows={3} maxLength={500} defaultValue={s.observaciones ?? ""} className="rounded border border-black/20 bg-transparent px-3 py-2 text-sm dark:border-white/25" />
+              <textarea name="observaciones" rows={3} maxLength={500} defaultValue={s.observaciones ?? ""} className="rounded border border-[var(--borde-campo)] bg-transparent px-3 py-2 text-sm" />
               <span className="text-xs text-amber-700 dark:text-amber-300">{AVISO_PRIVACIDAD}</span></label>
             <div className="sm:col-span-2"><Boton>Guardar</Boton></div>
           </form>

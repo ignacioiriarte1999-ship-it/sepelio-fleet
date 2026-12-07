@@ -25,7 +25,7 @@ export default async function PlanesPage({ searchParams }: { searchParams: Promi
           <li key={p.id} className="flex flex-wrap items-center gap-3 rounded border border-black/10 px-3 py-2 dark:border-white/15">
             <strong>{p.tarea}</strong><span>{p.vehiculos?.patente ?? `todos los ${p.tipo_vehiculo}`}</span>
             <span>cada {[p.intervalo_km && `${p.intervalo_km.toLocaleString("es-AR")} km`, p.intervalo_dias && `${p.intervalo_dias} días`].filter(Boolean).join(" o ")}</span>
-            {escribe && <form action={anularPlan.bind(null, p.id)} className="ml-auto flex gap-1"><input name="motivo" placeholder="Motivo" required minLength={5} className="w-28 rounded border border-black/20 bg-transparent px-2 py-1 text-xs dark:border-white/25" /><button className="text-xs underline">Anular</button></form>}
+            {escribe && <form action={anularPlan.bind(null, p.id)} className="ml-auto flex gap-1"><input name="motivo" placeholder="Motivo" required minLength={5} className="w-28 rounded border border-[var(--borde-campo)] bg-transparent px-2 py-1 text-xs" /><button className="text-xs underline">Anular</button></form>}
           </li>
         ))}
         {planes.length === 0 && <li className="opacity-60">Sin planes definidos.</li>}

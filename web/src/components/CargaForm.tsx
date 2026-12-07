@@ -10,7 +10,7 @@ interface Props {
   vehiculos: Op[]; choferes: Op[]; proveedores: Op[]; medios: Op[];
 }
 const CAMPOS = ["vehiculo_id", "chofer_id", "fecha_hora", "km", "litros", "importe_total", "medio_pago", "proveedor_id", "nro_comprobante"] as const;
-const clase = "w-full rounded border border-black/20 bg-transparent px-3 py-2 text-sm dark:border-white/25";
+const clase = "w-full rounded border border-[var(--borde-campo)] bg-transparent px-3 py-2 text-sm";
 
 type Envio = ResultadoEnvio & { aviso?: string | null; sesion?: boolean };
 

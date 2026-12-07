@@ -19,7 +19,7 @@ export function SeccionOdometro({ vehiculoId, lecturas, rendimiento, puedeEscrib
             {l.requiere_revision && <span title={l.motivo_revision ?? ""}><Insignia tono="aviso">revisar</Insignia></span>}
             {esAdmin && l.origen === "manual" && (
               <form action={anularLectura.bind(null, vehiculoId, l.id)} className="ml-auto flex gap-2">
-                <input name="motivo" placeholder="Motivo" required minLength={5} className="w-32 rounded border border-black/20 bg-transparent px-2 py-1 text-xs dark:border-white/25" />
+                <input name="motivo" placeholder="Motivo" required minLength={5} className="w-32 rounded border border-[var(--borde-campo)] bg-transparent px-2 py-1 text-xs" />
                 <button className="text-xs underline">Anular</button>
               </form>
             )}

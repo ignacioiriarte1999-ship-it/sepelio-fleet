@@ -50,7 +50,7 @@ export default async function CombustiblePage({ searchParams }: { searchParams: 
                 )}
                 <td className="no-tarjeta">{puedeAnular && (
                   <form action={anularCarga.bind(null, c.id)} className="hidden gap-1 sm:flex">
-                    <input name="motivo" placeholder="Motivo" required minLength={5} className="w-28 rounded border border-black/20 bg-transparent px-2 py-1 text-xs dark:border-white/25" />
+                    <input name="motivo" placeholder="Motivo" required minLength={5} className="w-28 rounded border border-[var(--borde-campo)] bg-transparent px-2 py-1 text-xs" />
                     <button className="text-xs underline">Anular</button>
                   </form>)}</td>
               </tr>

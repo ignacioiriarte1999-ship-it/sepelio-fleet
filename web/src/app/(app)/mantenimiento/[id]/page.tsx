@@ -45,7 +45,7 @@ export default async function OrdenPage({ params, searchParams }: { params: Prom
               <span className="flex-1">{i.concepto} × {i.cantidad}</span><span>${Number(i.subtotal).toLocaleString("es-AR")}</span>
               {escribe && abierta && (
                 <form action={anularItem.bind(null, id, i.id)} className="flex gap-1">
-                  <input name="motivo" placeholder="Motivo" required minLength={5} className="w-28 rounded border border-black/20 bg-transparent px-2 py-1 text-xs dark:border-white/25" />
+                  <input name="motivo" placeholder="Motivo" required minLength={5} className="w-28 rounded border border-[var(--borde-campo)] bg-transparent px-2 py-1 text-xs" />
                   <button className="text-xs underline">Anular</button>
                 </form>)}
             </li>

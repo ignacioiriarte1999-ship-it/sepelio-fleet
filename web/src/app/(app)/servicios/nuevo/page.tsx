@@ -22,7 +22,7 @@ export default async function NuevoServicio({ searchParams }: { searchParams: Pr
         <Campo label="Origen" nombre="origen" />
         <Campo label="Destino" nombre="destino" />
         <label className="flex flex-col gap-1 text-sm sm:col-span-2"><span>Observaciones</span>
-          <textarea name="observaciones" rows={3} maxLength={500} className="rounded border border-black/20 bg-transparent px-3 py-2 text-sm dark:border-white/25" />
+          <textarea name="observaciones" rows={3} maxLength={500} className="rounded border border-[var(--borde-campo)] bg-transparent px-3 py-2 text-sm" />
           <span className="text-xs text-amber-700 dark:text-amber-300">{AVISO_PRIVACIDAD}</span></label>
         <div className="sm:col-span-2"><Boton>Crear servicio</Boton></div>
       </form>

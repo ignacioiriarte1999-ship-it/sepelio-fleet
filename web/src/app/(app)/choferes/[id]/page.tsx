@@ -67,7 +67,7 @@ export default async function ChoferPage({ params, searchParams }: { params: Pro
           <h2 className="text-lg font-semibold">Usuario de acceso</h2>
           <form action={vincularUsuario.bind(null, id)} className="flex flex-wrap items-end gap-3">
             <label className="flex flex-col gap-1 text-sm"><span>Usuario con rol chofer</span>
-              <select name="perfil_id" defaultValue={c.perfil_id ?? ""} className="rounded border border-black/20 bg-transparent px-3 py-2 text-sm dark:border-white/25">
+              <select name="perfil_id" defaultValue={c.perfil_id ?? ""} className="rounded border border-[var(--borde-campo)] bg-transparent px-3 py-2 text-sm">
                 <option value="">— sin usuario —</option>
                 {usuarios.map((u) => <option key={u.id} value={u.id}>{u.email}</option>)}
               </select></label>

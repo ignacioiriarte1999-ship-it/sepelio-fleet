@@ -42,7 +42,7 @@ export function MfaForm({ modo, factorId }: { modo: Modo; factorId?: string }) {
     <form onSubmit={verificar} className="flex flex-col gap-3">
       <label className="flex flex-col gap-1 text-sm">Código de 6 dígitos
         <input value={codigo} onChange={(e) => setCodigo(e.target.value)} inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]{6,7}" maxLength={7} required autoFocus
-          className="rounded border border-black/20 bg-transparent px-3 py-2 text-lg tracking-widest dark:border-white/25" />
+          className="rounded border border-[var(--borde-campo)] bg-transparent px-3 py-2 text-lg tracking-widest" />
       </label>
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
       <button disabled={ocupado} className="rounded bg-[var(--acento)] px-3 py-2 font-medium text-[var(--sobre-acento)] disabled:opacity-60">{ocupado ? "Verificando…" : "Verificar"}</button>
