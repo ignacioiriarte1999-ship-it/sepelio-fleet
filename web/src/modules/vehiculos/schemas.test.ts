@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { datosVehiculo, motivoSchema, nombreCombustibles, vehiculoEdicionSchema, vehiculoSchema } from "./schemas";
+import { datosVehiculo, motivoSchema, nombreCombustibles, vehiculoEdicionSchema, vehiculoSchema, vtvSchema } from "./schemas";
 
 const base = { patente: " ab123cd ", tipo: "funebre", marca: "Ford", modelo: "Transit", anio: "2020", vin: "", nro_motor: "", combustibles: ["gasoil"], capacidad_tanque_l: "80" };
 
@@ -64,6 +64,19 @@ describe("capacidades por combustible", () => {
   it("en la edición se aplica la misma regla", () => {
     expect(vehiculoEdicionSchema.safeParse({ ...base, estado: "activo", combustibles: ["nafta"], capacidad_tanque_l: "" }).error?.issues[0]?.message)
       .toBe("Indicá la capacidad del tanque de nafta o gasoil (litros)");
+  });
+});
+
+describe("vtvSchema", () => {
+  it("acepta vacío o una fecha válida (también vencida: así salta el aviso)", () => {
+    expect(vtvSchema.parse("")).toBeNull();
+    expect(vtvSchema.parse(null)).toBeNull();
+    expect(vtvSchema.parse("2027-03-15")).toBe("2027-03-15");
+    expect(vtvSchema.parse("2025-01-10")).toBe("2025-01-10");
+  });
+  it("rechaza fechas mal escritas o fuera de rango", () => {
+    expect(vtvSchema.safeParse("15/03/2027").success).toBe(false);
+    expect(vtvSchema.safeParse("0202-03-15").success).toBe(false);
   });
 });
 

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { enteroOpc, PATENTE, positivoOpc, textoOpc, textoReq } from "@/lib/validacion";
+import { enteroOpc, fechaOpc, PATENTE, positivoOpc, textoOpc, textoReq } from "@/lib/validacion";
 
 export const TIPOS_VEHICULO = [["funebre", "Coche fúnebre"], ["traslado", "Unidad de traslado"], ["camioneta", "Camioneta"], ["administrativo", "Administrativo"]] as [string, string][];
 export const COMBUSTIBLES = [["nafta", "Nafta"], ["gasoil", "Gasoil"], ["gnc", "GNC"]] as [string, string][];
@@ -36,6 +36,9 @@ function conTanques<T extends z.infer<typeof campos>>(d: T, ctx: z.RefinementCtx
 }
 
 export const vehiculoSchema = campos.transform(conTanques);
+
+/** Vencimiento de la VTV (documento «rto» del vehículo). Vacío = todavía no la tiene o no se carga ahora. */
+export const vtvSchema = fechaOpc.refine((v) => v === null || (v >= "2000-01-01" && v <= "2100-12-31"), "Fecha de vencimiento de la VTV inválida");
 
 /** Solo en el alta: el km con que entra a la flota. No es una columna del vehículo: se guarda como primera lectura de odómetro. */
 export const kmInicialSchema = enteroOpc.refine((v) => v === null || (v >= 0 && v <= 3_000_000), "Kilómetros inválidos");

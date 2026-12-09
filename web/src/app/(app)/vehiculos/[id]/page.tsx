@@ -38,7 +38,8 @@ export default async function VehiculoPage({ params, searchParams }: { params: P
         <p className="text-sm">Combustible: <strong>{nombreCombustibles(v.combustibles ?? [v.combustible])}</strong></p>
       </div>
       <Aviso ok={q.ok} error={q.error} />
-      {editable ? <FormVehiculo accion={actualizarVehiculo.bind(null, id)} v={v} conEstado />
+      {editable ? <FormVehiculo accion={actualizarVehiculo.bind(null, id)} v={v} conEstado
+          vtv={documentos.find((d) => d.tipo === "rto" && d.vigente)?.vencimiento ?? null} />
         : <p className="text-sm opacity-70">{v.estado === "baja" ? "Vehículo dado de baja: solo lectura." : "Solo lectura para tu rol."}</p>}
       <SeccionOdometro vehiculoId={id} lecturas={lecturas} rendimiento={rendimiento} puedeEscribir={editable} esAdmin={perfil.rol === "admin" && v.estado !== "baja"} />
       <SeccionDocumentos entidad="vehiculo" entidadId={id} documentos={documentos} puedeEscribir={editable} />
