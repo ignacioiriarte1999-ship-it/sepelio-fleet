@@ -22,6 +22,7 @@ export default async function NuevaCarga() {
   // Ayudas del formulario: último km de cada vehículo y chofer de su asignación en curso (se propone, se puede cambiar).
   const kmActual = Object.fromEntries(vehiculos.map((v) => [v.id, v.km_actual]));
   const choferSugerido = Object.fromEntries(asignadas.map((a) => [a.vehiculo_id, a.chofer_id]));
+  const combustibles = Object.fromEntries(vehiculos.map((v) => [v.id, v.combustibles ?? [v.combustible]]));
   const choferes = esChofer ? [] : (await listarChoferes()).filter((c) => c.estado === "activo");
   const proveedores = esChofer ? [] : (await listarProveedores()).filter((p) => p.activo && p.tipo === "estacion");
   return (
@@ -37,7 +38,7 @@ export default async function NuevaCarga() {
         </FaltanDatos>
       )}
       <CargaForm usuarioId={perfil.id} esChofer={esChofer} fechaInicial={ahoraLocalAR()} medios={MEDIOS_PAGO}
-        kmActual={kmActual} choferSugerido={choferSugerido}
+        kmActual={kmActual} choferSugerido={choferSugerido} combustibles={combustibles}
         vehiculos={vehiculos.map((v): [string, string] => [v.id, `${v.patente} · ${v.marca} ${v.modelo}`])}
         choferes={choferes.map((c): [string, string] => [c.id, `${c.apellido}, ${c.nombre}`])}
         proveedores={proveedores.map((p): [string, string] => [p.id, p.razon_social])} />

@@ -37,12 +37,15 @@ export function SeccionOdometro({ vehiculoId, lecturas, rendimiento, puedeEscrib
       {rendimiento.length > 0 && (
         <div className="space-y-1">
           <h3 className="font-medium">Rendimiento (tanque lleno a tanque lleno)</h3>
+          {new Set(rendimiento.map((r) => r.combustible)).size > 1 && (
+            <p className="text-xs opacity-70">Se calcula por separado para cada combustible. Como el vehículo alterna entre ellos, los km de cada tramo incluyen lo recorrido con el otro: tomalo como aproximado.</p>
+          )}
           <table className="w-full text-left text-sm">
-            <thead><tr className="border-b border-black/15 dark:border-white/20"><th className="py-1">Hasta</th><th>Km</th><th>Litros</th><th>Km/litro</th><th>$/km</th></tr></thead>
+            <thead><tr className="border-b border-black/15 dark:border-white/20"><th className="py-1">Hasta</th><th>Km</th><th>Combustible</th><th>Cantidad</th><th>Km por unidad</th><th>$/km</th></tr></thead>
             <tbody>
               {rendimiento.map((r) => (
                 <tr key={r.carga_id} className="border-b border-black/5 dark:border-white/10">
-                  <td className="py-1">{formatoFechaHora(r.fecha_hora)}</td><td>{r.km_recorridos}</td><td>{r.litros}</td>
+                  <td className="py-1">{formatoFechaHora(r.fecha_hora)}</td><td>{r.km_recorridos}</td><td>{r.combustible === "gnc" ? "GNC" : r.combustible === "nafta" ? "Nafta" : "Gasoil"}</td><td>{r.litros} {r.combustible === "gnc" ? "m³" : "L"}</td>
                   <td>{r.km_por_litro ?? "—"}</td><td>{r.combustible_por_km ?? "—"}</td>
                 </tr>
               ))}

@@ -31,6 +31,8 @@ export interface Vehiculo {
   vin: string | null;
   nro_motor: string | null;
   combustible: TipoCombustible;
+  /** Uno o más (p. ej. nafta + GNC). `combustible` es el principal: el primero de esta lista. */
+  combustibles: TipoCombustible[];
   capacidad_tanque_l: number;
   estado: EstadoVehiculo;
   fecha_alta: string;

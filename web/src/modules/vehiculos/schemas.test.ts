@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { vehiculoEdicionSchema, vehiculoSchema, motivoSchema } from "./schemas";
+import { datosVehiculo, motivoSchema, nombreCombustibles, vehiculoEdicionSchema, vehiculoSchema } from "./schemas";
 
-const base = { patente: " ab123cd ", tipo: "funebre", marca: "Ford", modelo: "Transit", anio: "2020", vin: "", nro_motor: "", combustible: "gasoil", capacidad_tanque_l: "80" };
+const base = { patente: " ab123cd ", tipo: "funebre", marca: "Ford", modelo: "Transit", anio: "2020", vin: "", nro_motor: "", combustibles: ["gasoil"], capacidad_tanque_l: "80" };
 
 describe("vehiculoSchema", () => {
   it("normaliza patente a mayúsculas y vacíos a null", () => {
@@ -19,6 +19,16 @@ describe("vehiculoSchema", () => {
     expect(vehiculoEdicionSchema.safeParse({ ...base, estado: "baja" }).success).toBe(false);
     expect(vehiculoEdicionSchema.safeParse({ ...base, estado: "en_taller" }).success).toBe(false);
     expect(vehiculoEdicionSchema.safeParse({ ...base, estado: "fuera_de_servicio" }).success).toBe(true);
+  });
+  it("acepta varios combustibles, sin repetir y en orden fijo; exige al menos uno", () => {
+    expect(vehiculoSchema.parse({ ...base, combustibles: ["gnc", "nafta", "gnc"] }).combustibles).toEqual(["nafta", "gnc"]);
+    expect(vehiculoSchema.safeParse({ ...base, combustibles: [] }).error?.issues[0]?.message).toBe("Marcá al menos un combustible");
+    expect(vehiculoSchema.safeParse({ ...base, combustibles: ["kerosene"] }).success).toBe(false);
+  });
+  it("datosVehiculo junta todas las casillas marcadas", () => {
+    const f = new FormData(); f.set("patente", "AB123CD"); f.append("combustibles", "nafta"); f.append("combustibles", "gnc");
+    expect(datosVehiculo(f)).toMatchObject({ patente: "AB123CD", combustibles: ["nafta", "gnc"] });
+    expect(nombreCombustibles(["nafta", "gnc"])).toBe("Nafta + GNC");
   });
   it("no deja que el formulario inyecte km_actual", () => {
     const r = vehiculoSchema.parse({ ...base, km_actual: "999999" });

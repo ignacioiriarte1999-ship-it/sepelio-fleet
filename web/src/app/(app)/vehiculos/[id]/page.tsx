@@ -12,6 +12,7 @@ import { SeccionDocumentos } from "@/modules/documentos/components/SeccionDocume
 import { actualizarVehiculo, anularVehiculo, darDeBajaVehiculo } from "@/modules/vehiculos/actions";
 import { FormVehiculo } from "@/modules/vehiculos/components/FormVehiculo";
 import { obtenerVehiculo } from "@/modules/vehiculos/queries";
+import { nombreCombustibles } from "@/modules/vehiculos/schemas";
 
 export const dynamic = "force-dynamic";
 
@@ -34,6 +35,7 @@ export default async function VehiculoPage({ params, searchParams }: { params: P
         <Link href="/vehiculos" className="text-sm underline">← Vehículos</Link>
         <Titulo accion={<Insignia tono={v.estado === "activo" ? "ok" : v.estado === "baja" ? "mal" : "aviso"}>{v.estado.replace(/_/g, " ")}</Insignia>}>{v.patente} · {v.marca} {v.modelo}</Titulo>
         <p className="text-sm">Kilometraje actual: <strong>{v.km_actual.toLocaleString("es-AR")} km</strong> <span className="opacity-60">(se actualiza solo con lecturas de odómetro)</span></p>
+        <p className="text-sm">Combustible: <strong>{nombreCombustibles(v.combustibles ?? [v.combustible])}</strong></p>
       </div>
       <Aviso ok={q.ok} error={q.error} />
       {editable ? <FormVehiculo accion={actualizarVehiculo.bind(null, id)} v={v} conEstado />

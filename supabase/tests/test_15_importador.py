@@ -170,3 +170,14 @@ def test_el_script_no_corre_sin_database_url_ni_la_toma_por_argumento(tmp_path):
 
 def test_cuit_valido():
     assert imp.cuit_valido("20-12345678-6") and not imp.cuit_valido("20123456780") and not imp.cuit_valido("123")
+
+
+def test_vehiculo_con_dos_combustibles(db, tmp_path):
+    inf = preparar(tmp_path, db, veh=["AE555EE;Traslado;Fiat;Doblo;2018;Nafta + GNC;60;120000;;"])
+    assert inf.ok, inf.errores
+    assert inf.vehiculos[0]["combustibles"] == ["nafta", "gnc"]
+    db.sistema()
+    imp.aplicar(db.conn, inf, "importacion-prueba")
+    assert db.uno("select combustibles::text[] from vehiculos where patente='AE555EE'") == ["nafta", "gnc"]
+    mal = preparar(tmp_path, veh=["AE556EE;Traslado;Fiat;Doblo;2018;Nafta y kerosene;60;120000;;"])
+    assert any("combustible: inválido" in x for x in mal.errores)

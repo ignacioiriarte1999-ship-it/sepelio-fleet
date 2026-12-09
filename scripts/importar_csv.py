@@ -36,6 +36,18 @@ MARCA_EJEMPLO = "EJEMPLO"
 TIPOS_VEHICULO = {"funebre": "funebre", "coche funebre": "funebre", "traslado": "traslado", "unidad de traslado": "traslado",
                   "camioneta": "camioneta", "administrativo": "administrativo", "auto administrativo": "administrativo"}
 COMBUSTIBLES = {"nafta": "nafta", "gasoil": "gasoil", "diesel": "gasoil", "gnc": "gnc"}
+ORDEN_COMBUSTIBLES = ["nafta", "gasoil", "gnc"]
+
+
+def combustibles_de(txt):
+    """«nafta + GNC», «nafta y gnc», «nafta/gnc» → ['nafta', 'gnc']. None si alguno no se reconoce."""
+    partes = [x for x in re.split(r"\s*(?:\+|/|,|;|\by\b)\s*", norm(txt)) if x]
+    if not partes:
+        return None
+    vals = [COMBUSTIBLES.get(x) for x in partes]
+    if None in vals:
+        return None
+    return sorted(set(vals), key=ORDEN_COMBUSTIBLES.index)
 TIPOS_DOC_VEHICULO = {"seguro": "seguro", "rto": "rto", "vtv": "rto", "cedula verde": "cedula_verde", "cedula_verde": "cedula_verde",
                       "habilitacion": "habilitacion", "patente": "patente", "otro": "otro"}
 
@@ -128,9 +140,10 @@ def validar_vehiculos(filas: list[dict], existentes: set[str]) -> tuple[list[dic
         marca, modelo = _req(f, "marca", e), _req(f, "modelo", e)
         if marca.upper() == MARCA_EJEMPLO:
             e.append("es una fila de ejemplo de la plantilla: borrala")
-        comb = COMBUSTIBLES.get(norm(f.get("combustible")))
-        if not comb:
-            e.append(f"combustible: inválido «{f.get('combustible', '')}» (nafta, gasoil, GNC)")
+        combs = combustibles_de(f.get("combustible"))
+        comb = combs[0] if combs else None
+        if not combs:
+            e.append(f"combustible: inválido «{f.get('combustible', '')}» (nafta, gasoil, GNC; si usa dos: nafta + GNC)")
         cap_txt = f.get("capacidad_tanque_l", "").replace(",", ".")
         try:
             cap = float(cap_txt)
@@ -146,7 +159,7 @@ def validar_vehiculos(filas: list[dict], existentes: set[str]) -> tuple[list[dic
             continue
         vistas.add(patente)
         out.append(dict(patente=patente, tipo=tipo, marca=marca, modelo=modelo, anio=anio, vin=f.get("vin") or None,
-                        nro_motor=f.get("nro_motor") or None, combustible=comb, capacidad=cap, km=km))
+                        nro_motor=f.get("nro_motor") or None, combustible=comb, combustibles=combs, capacidad=cap, km=km))
     return out, errores
 
 
@@ -239,8 +252,10 @@ def aplicar(conn, inf: Informe, request_id: str) -> dict[str, int]:
     cur.execute("select set_config('app.request_id', %s, true)", (request_id,))
     ids: dict[str, str] = {}
     for v in inf.vehiculos:
-        cur.execute("insert into vehiculos (patente,tipo,marca,modelo,anio,vin,nro_motor,combustible,capacidad_tanque_l) values (%s,%s,%s,%s,%s,%s,%s,%s,%s) returning id",
-                    (v["patente"], v["tipo"], v["marca"], v["modelo"], v["anio"], v["vin"], v["nro_motor"], v["combustible"], v["capacidad"]))
+        cur.execute("insert into vehiculos (patente,tipo,marca,modelo,anio,vin,nro_motor,combustible,combustibles,capacidad_tanque_l) "
+                    "values (%s,%s,%s,%s,%s,%s,%s,%s,%s::tipo_combustible[],%s) returning id",
+                    (v["patente"], v["tipo"], v["marca"], v["modelo"], v["anio"], v["vin"], v["nro_motor"], v["combustible"],
+                     v.get("combustibles") or [v["combustible"]], v["capacidad"]))
         ids[v["patente"]] = cur.fetchone()[0]
         if v["km"] is not None:   # el kilometraje inicial entra al libro de odómetro (única fuente de verdad)
             cur.execute("insert into lecturas_odometro (vehiculo_id,km,fecha_hora,origen) values (%s,%s,now() - interval '1 minute','manual')", (ids[v["patente"]], v["km"]))

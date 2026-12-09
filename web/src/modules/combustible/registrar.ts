@@ -28,6 +28,7 @@ export async function registrarCargaCore(
     p_request_id: randomUUID(), p_vehiculo: d.vehiculo_id, p_chofer: choferId, p_fecha: d.fecha_hora,
     p_litros: d.litros, p_precio: d.precio_litro, p_importe: d.importe_total, p_km: d.km,
     p_lleno: d.tanque_lleno, p_proveedor: d.proveedor_id, p_medio: d.medio_pago, p_comprobante: d.nro_comprobante, p_id_cliente: d.id_cliente,
+    p_combustible: d.combustible,
   });
   if (error) return { ok: false, error: mensajeDeError(error), estado: 422 };
   const { data: c } = await supabase.from("cargas_combustible").select("requiere_revision,motivo_revision").eq("id", id as string).maybeSingle();

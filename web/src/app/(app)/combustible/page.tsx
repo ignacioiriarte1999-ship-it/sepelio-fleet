@@ -6,6 +6,7 @@ import { formatoFechaHora } from "@/lib/fechas";
 import { CARGA_COMBUSTIBLE, puede } from "@/lib/permisos";
 import { exigirRol } from "@/lib/sesion";
 import { anularCarga, marcarRevisada } from "@/modules/combustible/actions";
+import { unidad } from "@/modules/combustible/schemas";
 import { listarCargas } from "@/modules/combustible/queries";
 
 export const dynamic = "force-dynamic";
@@ -27,14 +28,14 @@ export default async function CombustiblePage({ searchParams }: { searchParams: 
         casilla={{ nombre: "revision", label: "Solo a revisar", marcada: revision }} />
       <div className="overflow-x-auto">
         <table className="tarjetas tarjetas-t2 w-full text-left text-sm">
-          <thead><tr className="border-b border-black/15 dark:border-white/20"><th className="py-2">Fecha</th><th>Vehículo</th><th className="hidden sm:table-cell">Chofer</th><th>Litros</th><th>Importe</th><th>Km</th><th></th></tr></thead>
+          <thead><tr className="border-b border-black/15 dark:border-white/20"><th className="py-2">Fecha</th><th>Vehículo</th><th className="hidden sm:table-cell">Chofer</th><th>Cantidad</th><th>Importe</th><th>Km</th><th></th></tr></thead>
           <tbody>
             {cargas.map((c) => (
               <tr key={c.id} className="border-b border-black/5 align-top dark:border-white/10">
                 <td data-label="Fecha" className="py-2">{formatoFechaHora(c.fecha_hora)}</td>
                 <td className="font-medium">{c.vehiculos?.patente ?? "—"}</td>
                 <td data-label="Chofer" className="hidden sm:table-cell">{c.choferes ? `${c.choferes.apellido}, ${c.choferes.nombre}` : "—"}</td>
-                <td data-label="Litros"><span>{c.litros} {c.tanque_lleno && <Insignia tono="neutro">lleno</Insignia>}</span></td>
+                <td data-label="Cantidad"><span>{c.litros.toLocaleString("es-AR")} {unidad(c.combustible)}{c.combustible === "gnc" ? " de GNC" : c.combustible === "nafta" ? " de nafta" : " de gasoil"} {c.tanque_lleno && <Insignia tono="neutro">lleno</Insignia>}</span></td>
                 <td data-label="Importe">${c.importe_total.toLocaleString("es-AR")}</td>
                 <td data-label="Km">
                   <span>{c.km.toLocaleString("es-AR")} {c.requiere_revision && <Insignia tono="aviso">revisar</Insignia>}</span>

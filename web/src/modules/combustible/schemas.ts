@@ -6,6 +6,9 @@ export const MEDIOS_PAGO: [string, string][] = [
   ["efectivo", "Efectivo"], ["tarjeta", "Tarjeta"], ["cuenta_corriente", "Cuenta corriente"], ["transferencia", "Transferencia"], ["otro", "Otro"],
 ];
 
+/** El GNC se mide en m³; nafta y gasoil en litros (la columna se llama litros para los tres). */
+export const unidad = (combustible: string | null | undefined) => (combustible === "gnc" ? "m³" : "L");
+
 export const cargaSchema = z
   .object({
     vehiculo_id: z.string().uuid("Elegí un vehículo"),
@@ -15,7 +18,8 @@ export const cargaSchema = z
       if (!iso) { ctx.addIssue({ code: "custom", message: "Fecha y hora inválidas" }); return z.NEVER; }
       return iso;
     }),
-    litros: positivoReq("Los litros", 999),
+    litros: positivoReq("La cantidad cargada", 999),
+    combustible: z.enum(["nafta", "gasoil", "gnc"], "Combustible inválido").nullish().or(z.literal("")).transform((v) => v || null),
     importe_total: positivoReq("El importe"),
     km: enteroReq("El kilometraje"),
     tanque_lleno: checkbox,

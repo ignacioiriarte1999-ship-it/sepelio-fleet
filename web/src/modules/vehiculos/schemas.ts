@@ -3,6 +3,13 @@ import { enteroOpc, PATENTE, positivoReq, textoOpc, textoReq } from "@/lib/valid
 
 export const TIPOS_VEHICULO = [["funebre", "Coche fúnebre"], ["traslado", "Unidad de traslado"], ["camioneta", "Camioneta"], ["administrativo", "Administrativo"]] as [string, string][];
 export const COMBUSTIBLES = [["nafta", "Nafta"], ["gasoil", "Gasoil"], ["gnc", "GNC"]] as [string, string][];
+const ORDEN = ["nafta", "gasoil", "gnc"];
+
+/** «Nafta + GNC» para mostrar. */
+export const nombreCombustibles = (lista: string[]) => lista.map((c) => COMBUSTIBLES.find(([v]) => v === c)?.[1] ?? c).join(" + ");
+
+/** Los formularios mandan un valor por casilla marcada: se juntan aparte porque Object.fromEntries se queda con uno solo. */
+export const datosVehiculo = (f: FormData) => ({ ...Object.fromEntries(f), combustibles: f.getAll("combustibles").map(String) });
 
 export const vehiculoSchema = z.object({
   patente: z.string().trim().toUpperCase().regex(PATENTE, "Patente inválida (formato AAA123 o AA123BB)"),
@@ -12,7 +19,9 @@ export const vehiculoSchema = z.object({
   anio: enteroOpc.refine((v) => v === null || (v >= 1950 && v <= 2100), "Año inválido"),
   vin: textoOpc(30),
   nro_motor: textoOpc(30),
-  combustible: z.enum(["nafta", "gasoil", "gnc"], "Combustible inválido"),
+  combustibles: z.array(z.enum(["nafta", "gasoil", "gnc"], "Combustible inválido"), "Marcá al menos un combustible")
+    .min(1, "Marcá al menos un combustible").max(3, "Combustible inválido")
+    .transform((l) => [...new Set(l)].sort((a, b) => ORDEN.indexOf(a) - ORDEN.indexOf(b))),
   capacidad_tanque_l: positivoReq("La capacidad del tanque", 999),
 });
 

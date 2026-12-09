@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cargaSchema } from "./schemas";
+import { cargaSchema, unidad } from "./schemas";
 
 const V = "11111111-1111-4111-8111-111111111111";
 const base = { vehiculo_id: V, chofer_id: "", fecha_hora: "2026-11-20T10:30", litros: "40", importe_total: "52000", km: "12345", medio_pago: "", proveedor_id: "", nro_comprobante: " 0001-123 " };
@@ -10,6 +10,12 @@ describe("cargaSchema", () => {
     expect(r.fecha_hora).toBe("2026-11-20T13:30:00.000Z");
     expect(r.precio_litro).toBe(1300);
     expect(r).toMatchObject({ chofer_id: null, proveedor_id: null, medio_pago: null, tanque_lleno: false, nro_comprobante: "0001-123", km: 12345 });
+  });
+  it("el combustible es opcional (lo completa la base si el vehículo usa uno solo) y se valida", () => {
+    expect(cargaSchema.parse(base).combustible).toBeNull();
+    expect(cargaSchema.parse({ ...base, combustible: "gnc" }).combustible).toBe("gnc");
+    expect(cargaSchema.safeParse({ ...base, combustible: "kerosene" }).success).toBe(false);
+    expect([unidad("gnc"), unidad("nafta"), unidad(null)]).toEqual(["m³", "L", "L"]);
   });
   it("el checkbox marcado significa tanque lleno", () => {
     expect(cargaSchema.parse({ ...base, tanque_lleno: "on" }).tanque_lleno).toBe(true);

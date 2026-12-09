@@ -3,13 +3,13 @@ import { revalidatePath } from "next/cache";
 import { exito, fallar, mensajeDeError, primerError } from "@/lib/acciones";
 import { exigirRol } from "@/lib/sesion";
 import { createClient } from "@/lib/supabase/server";
-import { kmInicialSchema, motivoSchema, vehiculoEdicionSchema, vehiculoSchema } from "./schemas";
+import { datosVehiculo, kmInicialSchema, motivoSchema, vehiculoEdicionSchema, vehiculoSchema } from "./schemas";
 
 const ESCRITORES = ["admin", "operador"] as const;
 
 export async function crearVehiculo(formData: FormData) {
   await exigirRol(...ESCRITORES);
-  const p = vehiculoSchema.safeParse(Object.fromEntries(formData));
+  const p = vehiculoSchema.safeParse(datosVehiculo(formData));
   if (!p.success) fallar("/vehiculos/nuevo", primerError(p.error));
   const km = kmInicialSchema.safeParse(formData.get("km_inicial"));
   if (!km.success) fallar("/vehiculos/nuevo", primerError(km.error));
@@ -29,7 +29,7 @@ export async function crearVehiculo(formData: FormData) {
 export async function actualizarVehiculo(id: string, formData: FormData) {
   await exigirRol(...ESCRITORES);
   const ruta = `/vehiculos/${id}`;
-  const p = vehiculoEdicionSchema.safeParse(Object.fromEntries(formData));
+  const p = vehiculoEdicionSchema.safeParse(datosVehiculo(formData));
   if (!p.success) fallar(ruta, primerError(p.error));
   const supabase = await createClient();
   const { data, error } = await supabase.from("vehiculos").update(p.data).eq("id", id).select("id");
