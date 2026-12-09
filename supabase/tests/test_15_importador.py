@@ -12,7 +12,7 @@ imp = importlib.util.module_from_spec(spec)
 sys.modules["importar_csv"] = imp          # necesario para los dataclasses
 spec.loader.exec_module(imp)
 
-VEH = "patente;tipo;marca;modelo;anio;combustible;capacidad_tanque_l;km_actual;vin;nro_motor\n"
+VEH = "patente;tipo;marca;modelo;anio;combustible;capacidad_tanque_l;km_actual;vin;nro_motor;capacidad_gnc_m3\n"
 CHO = "nombre;apellido;legajo;fecha_ingreso;licencia_categoria;licencia_numero;licencia_vencimiento;dni;cuil;domicilio;telefono;fecha_nacimiento\n"
 DOC = "patente;tipo;numero;emision;vencimiento\n"
 
@@ -173,11 +173,14 @@ def test_cuit_valido():
 
 
 def test_vehiculo_con_dos_combustibles(db, tmp_path):
-    inf = preparar(tmp_path, db, veh=["AE555EE;Traslado;Fiat;Doblo;2018;Nafta + GNC;60;120000;;"])
+    inf = preparar(tmp_path, db, veh=["AE555EE;Traslado;Fiat;Doblo;2018;Nafta + GNC;60;120000;;;15", "AE557EE;Traslado;Fiat;Doblo;2018;GNC;;120000;;;12"])
     assert inf.ok, inf.errores
     assert inf.vehiculos[0]["combustibles"] == ["nafta", "gnc"]
     db.sistema()
     imp.aplicar(db.conn, inf, "importacion-prueba")
-    assert db.uno("select combustibles::text[] from vehiculos where patente='AE555EE'") == ["nafta", "gnc"]
+    assert db.q("select patente, combustibles::text[], capacidad_tanque_l::float, capacidad_gnc_m3::float from vehiculos where patente like 'AE55%%' order by 1") == \
+        [("AE555EE", ["nafta", "gnc"], 60.0, 15.0), ("AE557EE", ["gnc"], None, 12.0)]
+    sin_tanque = preparar(tmp_path, veh=["AE558EE;Traslado;Fiat;Doblo;2018;Nafta + GNC;;120000;;;15"])
+    assert any("capacidad_tanque_l: inválida" in x and "obligatoria" in x for x in sin_tanque.errores)
     mal = preparar(tmp_path, veh=["AE556EE;Traslado;Fiat;Doblo;2018;Nafta y kerosene;60;120000;;"])
     assert any("combustible: inválido" in x for x in mal.errores)

@@ -67,6 +67,10 @@ export const positivoReq = (nombre: string, max = 1_000_000_000) =>
   z.string(`${nombre} es obligatorio`).trim().min(1, `${nombre} es obligatorio`).transform(Number)
     .pipe(z.number(`${nombre} inválido`).positive(`${nombre} debe ser mayor a 0`).max(max, `${nombre} excesivo`));
 
+/** Como positivoReq, pero vacío o ausente (campo oculto) es null. */
+export const positivoOpc = (nombre: string, max = 1_000_000_000) =>
+  z.preprocess((v) => (v == null || (typeof v === "string" && v.trim() === "") ? null : v), positivoReq(nombre, max).nullable());
+
 /** Fecha y hora de un <input type="datetime-local"> (hora argentina) → instante ISO. */
 export const instanteLocalReq = z.string().transform((v, ctx) => {
   const iso = instanteDesdeLocalAR(v);

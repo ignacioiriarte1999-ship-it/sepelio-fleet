@@ -33,7 +33,10 @@ export interface Vehiculo {
   combustible: TipoCombustible;
   /** Uno o más (p. ej. nafta + GNC). `combustible` es el principal: el primero de esta lista. */
   combustibles: TipoCombustible[];
-  capacidad_tanque_l: number;
+  /** Litros del tanque de nafta o gasoil; null si el vehículo usa solo GNC. */
+  capacidad_tanque_l: number | null;
+  /** Lo que carga el equipo de GNC, en m³; null si no usa GNC. */
+  capacidad_gnc_m3: number | null;
   estado: EstadoVehiculo;
   fecha_alta: string;
   fecha_baja: string | null;

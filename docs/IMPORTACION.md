@@ -28,7 +28,7 @@ python3 scripts/importar_csv.py --carpeta datos/ --aplicar
 > Requiere Python 3 y `psycopg2` (`pip install psycopg2-binary`).
 
 ## Qué acepta cada archivo
-**vehiculos.csv:** `patente` (AAA123 o AA123BB; se aceptan guiones y minúsculas) · `tipo` (fúnebre, traslado, camioneta, administrativo) · `marca` · `modelo` · `anio` (opcional) · `combustible` (nafta, gasoil/diesel, GNC) · `capacidad_tanque_l` · `km_actual` (opcional) · `vin`, `nro_motor` (opcionales).
+**vehiculos.csv:** `patente` (AAA123 o AA123BB; se aceptan guiones y minúsculas) · `tipo` (fúnebre, traslado, camioneta, administrativo) · `marca` · `modelo` · `anio` (opcional) · `combustible` (nafta, gasoil/diesel, GNC; si usa dos: «nafta + GNC») · `capacidad_tanque_l` (litros; obligatoria si usa nafta o gasoil) · `km_actual` (opcional) · `vin`, `nro_motor` (opcionales) · `capacidad_gnc_m3` (opcional: lo que carga el equipo de GNC, en m³).
 
 **choferes.csv:** `nombre`, `apellido` (obligatorios) · `legajo` (único) · `fecha_ingreso` · `licencia_categoria`, `licencia_numero`, `licencia_vencimiento` · `dni` (7–8 dígitos) · `cuil` (con dígito verificador) · `domicilio`, `telefono`, `fecha_nacimiento`. Los datos personales (DNI, CUIL, domicilio, teléfono, nacimiento) se guardan **separados**, en la tabla restringida.
 Fechas: `AAAA-MM-DD` o `DD/MM/AAAA`.

@@ -144,14 +144,21 @@ def validar_vehiculos(filas: list[dict], existentes: set[str]) -> tuple[list[dic
         comb = combs[0] if combs else None
         if not combs:
             e.append(f"combustible: inválido «{f.get('combustible', '')}» (nafta, gasoil, GNC; si usa dos: nafta + GNC)")
-        cap_txt = f.get("capacidad_tanque_l", "").replace(",", ".")
-        try:
-            cap = float(cap_txt)
-            if not 0 < cap <= 999:
-                raise ValueError
-        except ValueError:
-            e.append(f"capacidad_tanque_l: inválida «{f.get('capacidad_tanque_l', '')}»")
-            cap = None
+        def capacidad(campo, obligatoria):
+            txt = (f.get(campo) or "").replace(",", ".")
+            if not txt and not obligatoria:
+                return None
+            try:
+                val = float(txt)
+                if not 0 < val <= 999:
+                    raise ValueError
+                return val
+            except ValueError:
+                e.append(f"{campo}: inválida «{f.get(campo) or ''}»" + (" (obligatoria si usa nafta o gasoil)" if not txt else ""))
+                return None
+        usa_liquido = not combs or bool({"nafta", "gasoil"} & set(combs))
+        cap = capacidad("capacidad_tanque_l", usa_liquido) if usa_liquido else None
+        cap_gnc = capacidad("capacidad_gnc_m3", False) if combs and "gnc" in combs else None
         anio = entero(f.get("anio"), "anio", e, 1950, 2100)
         km = entero(f.get("km_actual"), "km_actual", e, 0)
         if e:
@@ -159,7 +166,7 @@ def validar_vehiculos(filas: list[dict], existentes: set[str]) -> tuple[list[dic
             continue
         vistas.add(patente)
         out.append(dict(patente=patente, tipo=tipo, marca=marca, modelo=modelo, anio=anio, vin=f.get("vin") or None,
-                        nro_motor=f.get("nro_motor") or None, combustible=comb, combustibles=combs, capacidad=cap, km=km))
+                        nro_motor=f.get("nro_motor") or None, combustible=comb, combustibles=combs, capacidad=cap, capacidad_gnc=cap_gnc, km=km))
     return out, errores
 
 
@@ -252,10 +259,10 @@ def aplicar(conn, inf: Informe, request_id: str) -> dict[str, int]:
     cur.execute("select set_config('app.request_id', %s, true)", (request_id,))
     ids: dict[str, str] = {}
     for v in inf.vehiculos:
-        cur.execute("insert into vehiculos (patente,tipo,marca,modelo,anio,vin,nro_motor,combustible,combustibles,capacidad_tanque_l) "
-                    "values (%s,%s,%s,%s,%s,%s,%s,%s,%s::tipo_combustible[],%s) returning id",
+        cur.execute("insert into vehiculos (patente,tipo,marca,modelo,anio,vin,nro_motor,combustible,combustibles,capacidad_tanque_l,capacidad_gnc_m3) "
+                    "values (%s,%s,%s,%s,%s,%s,%s,%s,%s::tipo_combustible[],%s,%s) returning id",
                     (v["patente"], v["tipo"], v["marca"], v["modelo"], v["anio"], v["vin"], v["nro_motor"], v["combustible"],
-                     v.get("combustibles") or [v["combustible"]], v["capacidad"]))
+                     v.get("combustibles") or [v["combustible"]], v["capacidad"], v.get("capacidad_gnc")))
         ids[v["patente"]] = cur.fetchone()[0]
         if v["km"] is not None:   # el kilometraje inicial entra al libro de odómetro (única fuente de verdad)
             cur.execute("insert into lecturas_odometro (vehiculo_id,km,fecha_hora,origen) values (%s,%s,now() - interval '1 minute','manual')", (ids[v["patente"]], v["km"]))

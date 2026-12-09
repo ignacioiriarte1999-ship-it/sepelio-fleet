@@ -74,3 +74,28 @@ def test_registrar_carga_recibe_el_combustible(db, fab):
     c = db.uno("select registrar_carga('r1', %s, null, now() - interval '1 hour', 20, 100, 2000, 100, false, null, null, null, null, 'gnc')", (str(v),))
     db.sistema()
     assert db.uno("select combustible::text from cargas_combustible where id=%s", (str(c),)) == "gnc"
+
+
+def test_capacidad_de_gnc_en_m3_y_carga_que_la_supera(db, fab):
+    v = dual(db, fab)
+    db.q("update vehiculos set capacidad_gnc_m3=15 where id=%s", (str(v),))
+    ok = db.uno(CARGA, (str(v), "2 hours", 14, 1400, 100, "gnc"))
+    mal = db.uno(CARGA, (str(v), "1 hour", 20, 2000, 110, "gnc"))
+    assert db.uno("select requiere_revision from cargas_combustible where id=%s", (str(ok),)) is False
+    assert db.q("select requiere_revision, motivo_revision from cargas_combustible where id=%s", (str(mal),)) == \
+        [(True, "GNC (20.00 m³) supera la capacidad de GNC del vehículo (15.00 m³)")]
+
+
+def test_vehiculo_solo_a_gnc_no_necesita_tanque_de_litros_y_el_de_nafta_si(db, fab):
+    v = fab.vehiculo("AN400DD", tanque=50); db.sistema()
+    db.q("update vehiculos set combustibles='{gnc}'::tipo_combustible[], capacidad_tanque_l=null, capacidad_gnc_m3=15 where id=%s", (str(v),))
+    assert db.q("select capacidad_tanque_l, capacidad_gnc_m3::float from vehiculos where id=%s", (str(v),)) == [(None, 15.0)]
+    e = db.savepoint_error("update vehiculos set combustibles='{nafta,gnc}'::tipo_combustible[] where id=%s", (str(v),))
+    assert e is not None and "vehiculos_capacidad_liquido_ck" in str(e)
+
+
+def test_al_dejar_de_usar_un_combustible_se_borra_su_capacidad(db, fab):
+    v = dual(db, fab)
+    db.q("update vehiculos set capacidad_gnc_m3=15 where id=%s", (str(v),))
+    db.q("update vehiculos set combustibles='{nafta}'::tipo_combustible[] where id=%s", (str(v),))
+    assert db.q("select capacidad_tanque_l::float, capacidad_gnc_m3 from vehiculos where id=%s", (str(v),)) == [(50.0, None)]

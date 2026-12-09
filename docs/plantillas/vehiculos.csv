@@ -1,2 +1,2 @@
-patente;tipo;marca;modelo;anio;combustible;capacidad_tanque_l;km_actual;vin;nro_motor
-AB123CD;funebre;EJEMPLO;EJEMPLO;2020;gasoil;80;45000;;
+patente;tipo;marca;modelo;anio;combustible;capacidad_tanque_l;km_actual;vin;nro_motor;capacidad_gnc_m3
+AB123CD;funebre;EJEMPLO;EJEMPLO;2020;gasoil;80;45000;;;
