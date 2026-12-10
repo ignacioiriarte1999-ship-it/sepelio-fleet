@@ -19,6 +19,7 @@ self.addEventListener("push", (e) => {
     self.registration.showNotification(d.t || "Sepelio Fleet", {
       body: d.b || "",
       icon: "/icons/icon-192.png",
+      badge: "/icons/badge-96.png",   // Android: la silueta que se ve en la barra de notificaciones
       tag: d.g || undefined,          // el mismo aviso no se muestra dos veces
       lang: "es-AR",
       data: { url: typeof d.u === "string" && d.u.startsWith("/") && !d.u.startsWith("//") ? d.u : "/notificaciones" },

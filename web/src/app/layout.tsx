@@ -13,6 +13,14 @@ export const metadata: Metadata = {
   description: "Gestión de flota vehicular",
   applicationName: "Sepelio Fleet",
   appleWebApp: { capable: true, title: "Fleet", statusBarStyle: "default" },
+  // El ciprés de la marca (los genera scripts/generar-iconos.mjs). Viven en /icons, que no exige sesión.
+  icons: {
+    icon: [
+      { url: "/icons/icon.svg", type: "image/svg+xml" },
+      { url: "/icons/favicon-32.png", sizes: "32x32", type: "image/png" },
+    ],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }],
+  },
 };
 
 // Toda la app es privada y dinámica: la CSP con nonce exige renderizar por pedido (no hay páginas estáticas).
