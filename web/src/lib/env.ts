@@ -1,3 +1,4 @@
+import { createECDH } from "node:crypto";
 import { z } from "zod";
 
 /**
@@ -58,8 +59,19 @@ function limpiarVar(v: string | undefined): string {
   return sinComillas(sinComillas(v ?? "").replace(/^[A-Z][A-Z0-9_]*=/, ""));
 }
 
+/** La clave pública VAPID tiene que ser la que corresponde a la privada (si no, Apple/Google rechazan con 403). */
+function clavesForman(publicKey: string, privateKey: string): boolean {
+  try {
+    const ecdh = createECDH("prime256v1");
+    ecdh.setPrivateKey(Buffer.from(privateKey, "base64url"));
+    return ecdh.getPublicKey().equals(Buffer.from(publicKey, "base64url"));
+  } catch {
+    return false;
+  }
+}
+
 /** Por qué el push está (o no) listo. Sin valores: se puede mostrar en /api/health. */
-export function diagnosticoPush(): "ok" | "faltan_claves" | "clave_publica_invalida" | "clave_privada_invalida" | "falta_contacto" {
+export function diagnosticoPush(): "ok" | "faltan_claves" | "clave_publica_invalida" | "clave_privada_invalida" | "claves_no_coinciden" | "falta_contacto" {
   return leerPush().motivo;
 }
 
@@ -74,6 +86,7 @@ function leerPush() {
   if (!publicKey || !privateKey) return { motivo: "faltan_claves" as const, cfg: null };
   if (!b64url.test(publicKey) || publicKey.length < 80) return { motivo: "clave_publica_invalida" as const, cfg: null };
   if (!b64url.test(privateKey) || privateKey.length < 40) return { motivo: "clave_privada_invalida" as const, cfg: null };
+  if (!clavesForman(publicKey, privateKey)) return { motivo: "claves_no_coinciden" as const, cfg: null };
   if (!/^(https:\/\/[^\s/]+|mailto:\S+@\S+)/.test(subject)) return { motivo: "falta_contacto" as const, cfg: null };
   return { motivo: "ok" as const, cfg: { publicKey, privateKey, subject } };
 }

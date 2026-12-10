@@ -39,9 +39,11 @@ export const enviarPush: EnviarPushFn = async (s, m, cfg) => {
     return { ok: true };
   } catch (e) {
     const status = (e as { statusCode?: number }).statusCode;
+    // El servicio explica el rechazo en el cuerpo (p. ej. Apple: {"reason":"BadJwtToken"}). No trae datos personales.
+    const motivo = String((e as { body?: unknown }).body ?? "").replace(/\s+/g, " ").slice(0, 150);
     // 404/410: el dispositivo se desuscribió o cambió; no tiene sentido reintentar.
     if (status === 404 || status === 410) return { ok: false, vencida: true, error: `dispositivo dado de baja (${status})` };
     const msg = e instanceof Error ? e.message : String(e);
-    return { ok: false, vencida: false, error: status ? `servicio de notificaciones respondió ${status}` : msg.slice(0, 200) };
+    return { ok: false, vencida: false, error: status ? `servicio de notificaciones respondió ${status}${motivo ? `: ${motivo}` : ""}` : msg.slice(0, 200) };
   }
 };

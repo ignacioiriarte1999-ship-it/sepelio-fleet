@@ -1,8 +1,11 @@
+import { createECDH } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { diagnosticoPush, pushEnv } from "./env";
 
-const PUB = "B" + "x".repeat(86);
-const PRIV = "p".repeat(43);
+const par = createECDH("prime256v1"); par.generateKeys();
+const PUB = par.getPublicKey().toString("base64url");
+const PRIV = par.getPrivateKey().toString("base64url");
+const otro = createECDH("prime256v1"); otro.generateKeys();
 afterEach(() => vi.unstubAllEnvs());
 function env(o: Record<string, string | undefined>) {
   for (const k of ["VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "VAPID_SUBJECT", "APP_URL", "VERCEL_PROJECT_PRODUCTION_URL"]) vi.stubEnv(k, o[k] ?? "");
@@ -26,5 +29,9 @@ describe("pushEnv", () => {
     expect(diagnosticoPush()).toBe("clave_privada_invalida");
     env({ VAPID_PUBLIC_KEY: PUB, VAPID_PRIVATE_KEY: PRIV });
     expect(diagnosticoPush()).toBe("falta_contacto");
+    env({ VAPID_PUBLIC_KEY: PUB, VAPID_PRIVATE_KEY: otro.getPrivateKey().toString("base64url"), APP_URL: "https://a.b" });
+    expect(diagnosticoPush()).toBe("claves_no_coinciden");
+    env({ VAPID_PUBLIC_KEY: PRIV.padEnd(87, "A"), VAPID_PRIVATE_KEY: PUB, APP_URL: "https://a.b" });
+    expect(diagnosticoPush()).not.toBe("ok");
   });
 });
