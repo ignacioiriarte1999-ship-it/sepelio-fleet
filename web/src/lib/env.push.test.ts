@@ -1,6 +1,6 @@
 import { createECDH } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { diagnosticoPush, pushEnv } from "./env";
+import { contactoPush, diagnosticoPush, pushEnv } from "./env";
 
 const par = createECDH("prime256v1"); par.generateKeys();
 const PUB = par.getPublicKey().toString("base64url");
@@ -33,5 +33,22 @@ describe("pushEnv", () => {
     expect(diagnosticoPush()).toBe("claves_no_coinciden");
     env({ VAPID_PUBLIC_KEY: PRIV.padEnd(87, "A"), VAPID_PRIVATE_KEY: PUB, APP_URL: "https://a.b" });
     expect(diagnosticoPush()).not.toBe("ok");
+  });
+});
+
+describe("contactoPush", () => {
+  it("usa el dominio de producción de Vercel antes que APP_URL, sin ruta ni puerto", () => {
+    env({ VERCEL_PROJECT_PRODUCTION_URL: "web-sepelio-fleet.vercel.app", APP_URL: "http://localhost:3000" });
+    expect(contactoPush()).toBe("https://web-sepelio-fleet.vercel.app");
+    env({ APP_URL: "https://fleet.ejemplo.com.ar/login?x=1" });
+    expect(contactoPush()).toBe("https://fleet.ejemplo.com.ar");
+  });
+  it("descarta localhost, IPs y mailto inválidos (Apple los rechaza)", () => {
+    env({ APP_URL: "http://localhost:3000" });
+    expect(contactoPush()).toBe("");
+    env({ VAPID_SUBJECT: "mailto:sin-arroba", APP_URL: "http://127.0.0.1:3100" });
+    expect(contactoPush()).toBe("");
+    env({ VAPID_SUBJECT: "mailto:avisos@ejemplo.com.ar", APP_URL: "https://a.b" });
+    expect(contactoPush()).toBe("mailto:avisos@ejemplo.com.ar");
   });
 });

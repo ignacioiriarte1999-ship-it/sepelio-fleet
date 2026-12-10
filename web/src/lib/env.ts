@@ -59,6 +59,29 @@ function limpiarVar(v: string | undefined): string {
   return sinComillas(sinComillas(v ?? "").replace(/^[A-Z][A-Z0-9_]*=/, ""));
 }
 
+/**
+ * Contacto que va firmado en cada push («sub» del JWT VAPID). Apple rechaza con 403 BadJwtToken uno que no sea
+ * mailto: válido o el https de un dominio público (localhost, IPs, rutas o puertos), así que se normaliza al dominio.
+ * Orden: VAPID_SUBJECT, el dominio de producción que informa Vercel y APP_URL.
+ */
+export function contactoPush(): string {
+  const candidatos = [process.env.VAPID_SUBJECT, process.env.VERCEL_PROJECT_PRODUCTION_URL, process.env.APP_URL].map(limpiarVar);
+  for (const c of candidatos) {
+    if (!c) continue;
+    if (c.startsWith("mailto:")) {
+      if (/^mailto:[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c)) return c;
+      continue;
+    }
+    try {
+      const host = new URL(/^[a-z]+:\/\//i.test(c) ? c : `https://${c}`).hostname.toLowerCase();
+      const local = host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || host.endsWith(".test")
+        || /^[\d.]+$/.test(host) || host.includes(":") || !host.includes(".");
+      if (!local) return `https://${host}`;
+    } catch { /* valor inválido: se prueba el siguiente */ }
+  }
+  return "";
+}
+
 /** La clave pública VAPID tiene que ser la que corresponde a la privada (si no, Apple/Google rechazan con 403). */
 function clavesForman(publicKey: string, privateKey: string): boolean {
   try {
@@ -78,16 +101,13 @@ export function diagnosticoPush(): "ok" | "faltan_claves" | "clave_publica_inval
 function leerPush() {
   const publicKey = limpiarVar(process.env.VAPID_PUBLIC_KEY);
   const privateKey = limpiarVar(process.env.VAPID_PRIVATE_KEY);
-  const dominio = limpiarVar(process.env.VERCEL_PROJECT_PRODUCTION_URL);
-  let subject = limpiarVar(process.env.VAPID_SUBJECT) || limpiarVar(process.env.APP_URL) || dominio;
-  if (subject && !/^(https?:\/\/|mailto:)/.test(subject)) subject = `https://${subject}`;
-  subject = subject.replace(/^http:\/\//, "https://");
+  const subject = contactoPush();
   const b64url = /^[A-Za-z0-9_-]+$/;
   if (!publicKey || !privateKey) return { motivo: "faltan_claves" as const, cfg: null };
   if (!b64url.test(publicKey) || publicKey.length < 80) return { motivo: "clave_publica_invalida" as const, cfg: null };
   if (!b64url.test(privateKey) || privateKey.length < 40) return { motivo: "clave_privada_invalida" as const, cfg: null };
   if (!clavesForman(publicKey, privateKey)) return { motivo: "claves_no_coinciden" as const, cfg: null };
-  if (!/^(https:\/\/[^\s/]+|mailto:\S+@\S+)/.test(subject)) return { motivo: "falta_contacto" as const, cfg: null };
+  if (!subject) return { motivo: "falta_contacto" as const, cfg: null };
   return { motivo: "ok" as const, cfg: { publicKey, privateKey, subject } };
 }
 
@@ -114,5 +134,5 @@ export function estadoConfiguracion() {
     NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
     NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
   });
-  return { supabasePublico: pub.success, email: !!(process.env.RESEND_API_KEY && process.env.EMAIL_FROM && process.env.APP_URL), whatsapp: !!(process.env.WHATSAPP_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID), push: diagnosticoPush(), limitadorLogin: !!(process.env.SUPABASE_SERVICE_ROLE_KEY && process.env.CRON_SECRET) };
+  return { supabasePublico: pub.success, email: !!(process.env.RESEND_API_KEY && process.env.EMAIL_FROM && process.env.APP_URL), whatsapp: !!(process.env.WHATSAPP_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID), push: diagnosticoPush(), contactoPush: contactoPush().replace(/^mailto:.*/, "mailto") || null, limitadorLogin: !!(process.env.SUPABASE_SERVICE_ROLE_KEY && process.env.CRON_SECRET) };
 }
