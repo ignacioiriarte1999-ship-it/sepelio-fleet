@@ -90,3 +90,52 @@ describe("despacharEnvios · urgencia en el correo", () => {
     expect(asuntos).toEqual(["[URGENTE] Aviso: El seguro de AB123CD vence hoy", "Aviso: El seguro de CD456EF vence en 7 días"]);
   });
 });
+
+describe("despacharEnvios · push", () => {
+  const push = { publicKey: "B".repeat(87), privateKey: "p".repeat(43), subject: "https://fleet.ejemplo.com.ar" };
+  const sub = { id: "s1", endpoint: "https://fcm.googleapis.com/fcm/send/x", p256dh: "B".repeat(87), auth: "a".repeat(22) };
+  const envioPush = (o = {}) => envio({ id: "p1", canal: "push", destino: "s1", urgente: true, ...o });
+  function bdPush(lote: unknown[], subs: unknown[]) {
+    const { supabase, llamadas } = bd(lote);
+    const filtros: unknown[] = [];
+    const q = { select: () => q, in: (_c: string, v: unknown) => { filtros.push(v); return q; }, is: async () => ({ data: subs, error: null }) };
+    (supabase as unknown as { from: unknown }).from = vi.fn(() => q);
+    return { supabase, llamadas, filtros };
+  }
+
+  it("sin claves no reclama push (esperan en cola)", async () => {
+    const { supabase, llamadas } = bdPush([envioPush()], [sub]);
+    expect(await despacharEnvios(supabase, { email: null, whatsapp: null, push: null })).toMatchObject({ omitido: "sin_canales_configurados" });
+    expect(llamadas).toHaveLength(0);
+  });
+  it("envía al dispositivo con el texto del aviso y registra el envío", async () => {
+    const { supabase, llamadas, filtros } = bdPush([envioPush()], [sub]);
+    const enviar = vi.fn().mockResolvedValue({ ok: true });
+    expect(await despacharEnvios(supabase, { email: null, whatsapp: null, push }, 20, fetch, enviar)).toEqual({ reclamados: 1, enviados: 1, fallidos: 0 });
+    expect(llamadas[0]?.args).toEqual({ p_limite: 20, p_canales: ["push"] });
+    expect(filtros).toEqual([["s1"]]);
+    expect(enviar).toHaveBeenCalledWith({ ...sub }, { titulo: "Seguro vence", cuerpo: "c", link: "/vehiculos/1", tag: "n1", urgente: true }, push);
+    expect(llamadas.slice(1)).toEqual([
+      { fn: "resultado_suscripcion_push", args: { p_id: "s1", p_vigente: true } },
+      { fn: "marcar_envio", args: { p_id: "p1", p_ok: true, p_id_externo: null, p_error: null } },
+    ]);
+  });
+  it("dispositivo vencido (410): se da de baja y no se reintenta", async () => {
+    const { supabase, llamadas } = bdPush([envioPush()], [sub]);
+    const enviar = vi.fn().mockResolvedValue({ ok: false, vencida: true, error: "dispositivo dado de baja (410)" });
+    expect(await despacharEnvios(supabase, { email: null, whatsapp: null, push }, 20, fetch, enviar)).toMatchObject({ fallidos: 1 });
+    expect(llamadas.slice(1)).toEqual([{ fn: "resultado_suscripcion_push", args: { p_id: "s1", p_vigente: false } }]);
+  });
+  it("falla pasajera: queda para reintentar y no toca el dispositivo", async () => {
+    const { supabase, llamadas } = bdPush([envioPush()], [sub]);
+    const enviar = vi.fn().mockResolvedValue({ ok: false, vencida: false, error: "servicio de notificaciones respondió 503" });
+    await despacharEnvios(supabase, { email: null, whatsapp: null, push }, 20, fetch, enviar);
+    expect(llamadas.slice(1)).toEqual([{ fn: "marcar_envio", args: { p_id: "p1", p_ok: false, p_id_externo: null, p_error: "servicio de notificaciones respondió 503" } }]);
+  });
+  it("si el dispositivo ya fue dado de baja no se envía nada", async () => {
+    const { supabase } = bdPush([envioPush()], []);
+    const enviar = vi.fn();
+    expect(await despacharEnvios(supabase, { email: null, whatsapp: null, push }, 20, fetch, enviar)).toMatchObject({ fallidos: 1 });
+    expect(enviar).not.toHaveBeenCalled();
+  });
+});

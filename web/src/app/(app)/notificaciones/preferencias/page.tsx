@@ -2,7 +2,9 @@ import Link from "next/link";
 import { Aviso, Boton, Campo, Titulo } from "@/components/ui";
 import { formatoFechaHora } from "@/lib/fechas";
 import { exigirRol } from "@/lib/sesion";
+import { pushEnv } from "@/lib/env";
 import { activarWhatsapp, desactivarWhatsapp, guardarPreferencias } from "@/modules/notificaciones/actions";
+import { ActivarPush } from "@/modules/notificaciones/components/ActivarPush";
 import { emailHabilitado, estadoWhatsApp, whatsappHabilitado } from "@/modules/notificaciones/queries";
 
 export const dynamic = "force-dynamic";
@@ -18,6 +20,8 @@ export default async function PreferenciasPage({ searchParams }: { searchParams:
     <div className="max-w-md space-y-8">
       <div><Link href="/notificaciones" className="text-sm underline">← Notificaciones</Link><Titulo>Preferencias de aviso</Titulo></div>
       <Aviso ok={q.ok} error={q.error} />
+
+      <ActivarPush clavePublica={pushEnv()?.publicKey ?? null} />
 
       <form action={guardarPreferencias} className="space-y-3 text-sm">
         <h2 className="text-base font-semibold">Correo</h2>

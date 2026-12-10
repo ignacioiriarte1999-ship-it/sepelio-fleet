@@ -19,3 +19,6 @@ next-env.d.ts
 
 # Configuración local de la vista previa del entorno de desarrollo
 .claude/
+
+# Scripts para pegar en el SQL Editor de Supabase (pueden tener secretos)
+supabase/para_sql_editor/

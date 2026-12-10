@@ -37,3 +37,14 @@ export function leerRegla(form: FormData) {
 }
 
 export const preferenciasSchema = z.object({ email: z.boolean() });
+
+const b64url = /^[A-Za-z0-9_-]+=*$/;
+/** Suscripción que entrega el navegador (PushSubscription.toJSON()) más una descripción del dispositivo. */
+export const suscripcionPushSchema = z.object({
+  endpoint: z.string().url("Suscripción inválida").max(1000, "Suscripción inválida").refine((v) => v.startsWith("https://"), "Suscripción inválida"),
+  keys: z.object({
+    p256dh: z.string().regex(b64url, "Suscripción inválida").min(20, "Suscripción inválida").max(200, "Suscripción inválida"),
+    auth: z.string().regex(b64url, "Suscripción inválida").min(8, "Suscripción inválida").max(100, "Suscripción inválida"),
+  }),
+  dispositivo: z.string().trim().max(120).nullish(),
+});

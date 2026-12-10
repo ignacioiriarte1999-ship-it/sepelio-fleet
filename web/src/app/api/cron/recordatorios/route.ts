@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { autorizadoCron } from "@/lib/cron";
-import { emailEnv, whatsappEnv } from "@/lib/env";
+import { emailEnv, pushEnv, whatsappEnv } from "@/lib/env";
 import { createServiceClient } from "@/lib/supabase/server";
 import { despacharEnvios } from "@/modules/notificaciones/despacho";
 
@@ -18,7 +18,7 @@ export async function GET(request: Request) {
     // Alertas operativas del día: servicios sin vehículo, asignaciones sin cerrar, taller demorado, km sin cargar, multas.
     const a = await supabase.rpc("generar_alertas");
     if (a.error) throw new Error("generar_alertas: " + a.error.message);
-    const envios = await despacharEnvios(supabase, { email: emailEnv(), whatsapp: whatsappEnv() });
+    const envios = await despacharEnvios(supabase, { email: emailEnv(), whatsapp: whatsappEnv(), push: pushEnv() });
     return NextResponse.json({ recordatorios_nuevos: g.data, notificaciones_nuevas: e.data, alertas_nuevas: a.data, envios });
   } catch (err) {
     console.error("[cron/recordatorios]", err instanceof Error ? err.message : err);   // sin datos personales

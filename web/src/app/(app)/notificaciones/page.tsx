@@ -4,7 +4,9 @@ import { Aviso, Insignia, Titulo, enlace } from "@/components/ui";
 import { formatoFechaHora } from "@/lib/fechas";
 import { texto } from "@/lib/filtros";
 import { exigirRol } from "@/lib/sesion";
+import { pushEnv } from "@/lib/env";
 import { marcarLeida, marcarTodasLeidas } from "@/modules/notificaciones/actions";
+import { ActivarPush } from "@/modules/notificaciones/components/ActivarPush";
 import { listarNotificaciones } from "@/modules/notificaciones/queries";
 import { TIPOS_AVISO, etiquetaTipo, filtrarAvisos } from "@/modules/notificaciones/tipos";
 
@@ -25,6 +27,7 @@ export default async function NotificacionesPage({ searchParams }: { searchParam
       <Titulo accion={<div className="flex gap-2"><Link href="/notificaciones/preferencias" className={enlace}>Preferencias</Link>
         {sinLeer > 0 && <form action={marcarTodasLeidas}><button className={enlace}>Marcar todas como leídas</button></form>}</div>}>Notificaciones</Titulo>
       <div className="mb-3"><Aviso ok={q.ok} error={q.error} /></div>
+      <ActivarPush clavePublica={pushEnv()?.publicKey ?? null} compacto />
       {todas.length > 0 && (
         <Filtros ruta="/notificaciones" q={fq} buscar="Buscar por patente, servicio o texto" total={todas.length} mostrados={lista.length}
           selectores={[{ nombre: "tipo", label: "Tipo", valor: ftipo, opciones }]}

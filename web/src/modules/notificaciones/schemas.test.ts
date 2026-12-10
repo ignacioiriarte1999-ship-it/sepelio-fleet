@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { leerRegla, parsearDias } from "./schemas";
+import { leerRegla, parsearDias, suscripcionPushSchema } from "./schemas";
 
 const form = (o: Record<string, string | string[]>) => {
   const f = new FormData();
@@ -31,5 +31,15 @@ describe("leerRegla", () => {
   it("los checkboxes ausentes son falsos", () => {
     const r = leerRegla(form({ anticipaciones: "7", roles: ["admin"] }));
     expect(r.success && [r.data.email, r.data.whatsapp, r.data.activa]).toEqual([false, false, false]);
+  });
+});
+
+describe("suscripcionPushSchema", () => {
+  const ok = { endpoint: "https://fcm.googleapis.com/fcm/send/abc", keys: { p256dh: "B".repeat(87), auth: "a_b-".repeat(6) }, dispositivo: "Android · Chrome" };
+  it("acepta la suscripción que entrega el navegador", () => expect(suscripcionPushSchema.safeParse(ok).success).toBe(true));
+  it("rechaza endpoints sin https, claves raras o faltantes", () => {
+    expect(suscripcionPushSchema.safeParse({ ...ok, endpoint: "http://fcm.googleapis.com/x" }).success).toBe(false);
+    expect(suscripcionPushSchema.safeParse({ ...ok, keys: { ...ok.keys, auth: "<script>" } }).success).toBe(false);
+    expect(suscripcionPushSchema.safeParse({ endpoint: ok.endpoint }).success).toBe(false);
   });
 });
