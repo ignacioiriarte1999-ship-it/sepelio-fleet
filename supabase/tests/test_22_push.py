@@ -80,3 +80,17 @@ def test_sin_sesion_activa_no_se_registra(db, fab):
     u = fab.usuario("operador", activo=False); db.sistema()
     db.como(u)
     assert db.savepoint_error("select registrar_suscripcion_push(%s, %s, %s)", (EP, P256, AUTH)) is not None
+
+
+def test_el_servidor_puede_leer_los_dispositivos_para_despachar(db, fab):
+    u = fab.usuario("operador"); db.sistema()
+    s = registrar(db, u)
+    db.como(None, rol="service_role")
+    assert db.q("select endpoint from suscripciones_push where id=%s", (str(s),)) == [(EP,)]
+    assert db.savepoint_error("delete from suscripciones_push") is not None
+
+
+def test_toda_tabla_es_legible_por_el_servidor(db):
+    sin = db.q("select c.relname from pg_class c where c.relnamespace='public'::regnamespace and c.relkind='r' "
+               "and not has_table_privilege('service_role', c.oid, 'select')")
+    assert sin == [], f"Tablas que el servidor no puede leer: {sin}"
