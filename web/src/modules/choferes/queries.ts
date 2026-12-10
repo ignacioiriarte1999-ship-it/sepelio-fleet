@@ -1,6 +1,19 @@
 import { createClient } from "@/lib/supabase/server";
 import type { Chofer, ChoferDatosPersonales } from "@/types/database";
 
+/** Usuarios activos con rol chofer que todavía no tienen ficha (para precargar el alta). Solo admin los ve (RLS). */
+export async function usuariosSinFicha() {
+  const supabase = await createClient();
+  const [{ data: perfiles }, { data: ocupados }] = await Promise.all([
+    supabase.from("perfiles").select("id,email,nombre,apellido").eq("rol", "chofer").eq("activo", true)
+      .is("anulado_at", null).order("apellido").order("email"),
+    supabase.from("choferes").select("perfil_id").not("perfil_id", "is", null).is("anulado_at", null),
+  ]);
+  const enUso = new Set((ocupados ?? []).map((o) => (o as { perfil_id: string }).perfil_id));
+  return ((perfiles ?? []) as { id: string; email: string; nombre: string | null; apellido: string | null }[])
+    .filter((u) => !enUso.has(u.id));
+}
+
 const COLS = "id,perfil_id,legajo,nombre,apellido,estado,fecha_ingreso,licencia_categoria,licencia_numero,licencia_vencimiento,anulado_at";
 
 export async function listarChoferes(): Promise<Chofer[]> {

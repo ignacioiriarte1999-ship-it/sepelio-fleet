@@ -1,9 +1,12 @@
 import { Boton, Campo, Seleccion } from "@/components/ui";
 import type { Chofer } from "@/types/database";
+import { PrecargaUsuario, type UsuarioPrecarga } from "./PrecargaUsuario";
 
-export function FormChofer({ accion, c }: { accion: (f: FormData) => Promise<void>; c?: Chofer }) {
+/** usuarios: solo en el alta y para admin (únicos que pueden vincular); permite precargar desde un usuario existente. */
+export function FormChofer({ accion, c, usuarios }: { accion: (f: FormData) => Promise<void>; c?: Chofer; usuarios?: UsuarioPrecarga[] }) {
   return (
     <form action={accion} className="grid gap-4 sm:grid-cols-2">
+      {!c && usuarios && usuarios.length > 0 && <PrecargaUsuario usuarios={usuarios} />}
       <Campo label="Nombre" nombre="nombre" defecto={c?.nombre} requerido />
       <Campo label="Apellido" nombre="apellido" defecto={c?.apellido} requerido />
       <Campo label="Legajo" nombre="legajo" defecto={c?.legajo} />
