@@ -8,5 +8,5 @@ export async function listarDocumentos(entidad: "vehiculo" | "chofer", id: strin
   const col = entidad === "vehiculo" ? "vehiculo_id" : "chofer_id";
   const { data } = await supabase.from("documentos").select(COLS).eq(col, id).is("anulado_at", null)
     .order("vigente", { ascending: false }).order("vencimiento", { ascending: false, nullsFirst: false });
-  return (data ?? []) as Documento[];
+  return data ?? [];
 }

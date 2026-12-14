@@ -29,12 +29,30 @@ export type TipoGasto = Enums["tipo_gasto"];
 export type EstadoOrden = Enums["estado_orden"];
 export type TipoMantenimiento = Enums["tipo_mantenimiento"];
 
+/**
+ * Las columnas que cada consulta trae, no la fila entera: así el tipo no promete datos que no se
+ * pidieron. Si cambia el `COLS` del módulo sin cambiar esta lista, TypeScript avisa.
+ */
 export type Perfil = Pick<Fila<"perfiles">, "id" | "email" | "nombre" | "apellido" | "rol" | "activo">;
-export type Vehiculo = Fila<"vehiculos">;
-export type Chofer = Fila<"choferes">;
-export type ChoferDatosPersonales = Fila<"choferes_datos_personales">;
-export type Proveedor = Fila<"proveedores">;
-export type Documento = Fila<"documentos">;
+
+export type Vehiculo = Pick<Fila<"vehiculos">,
+  | "id" | "patente" | "tipo" | "marca" | "modelo" | "anio" | "vin" | "nro_motor"
+  | "combustible" | "combustibles" | "capacidad_tanque_l" | "capacidad_gnc_m3"
+  | "estado" | "fecha_alta" | "fecha_baja" | "km_actual" | "anulado_at">;
+
+export type Chofer = Pick<Fila<"choferes">,
+  | "id" | "perfil_id" | "legajo" | "nombre" | "apellido" | "estado" | "fecha_ingreso"
+  | "licencia_categoria" | "licencia_numero" | "licencia_vencimiento" | "anulado_at">;
+
+export type ChoferDatosPersonales = Pick<Fila<"choferes_datos_personales">,
+  "id" | "chofer_id" | "dni" | "cuil" | "domicilio" | "telefono" | "fecha_nacimiento">;
+
+export type Proveedor = Pick<Fila<"proveedores">,
+  "id" | "razon_social" | "cuit" | "tipo" | "contacto" | "telefono" | "email" | "activo" | "anulado_at">;
+
+export type Documento = Pick<Fila<"documentos">,
+  | "id" | "vehiculo_id" | "chofer_id" | "tipo" | "numero" | "emision" | "vencimiento"
+  | "archivo_id" | "vigente" | "reemplaza_a" | "clasificacion" | "anulado_at">;
 
 /**
  * Tablas que se anulan con un motivo (ver `lib/anular.ts`). Anular no borra: el registro queda
