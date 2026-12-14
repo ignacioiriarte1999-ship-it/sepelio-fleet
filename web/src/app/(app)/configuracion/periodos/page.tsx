@@ -1,8 +1,8 @@
 import { Aviso, Boton, Campo, Insignia, Titulo } from "@/components/ui";
 import { hoyAR } from "@/lib/fechas";
 import { exigirRol } from "@/lib/sesion";
-import { createClient } from "@/lib/supabase/server";
 import { cerrarPeriodo, reabrirPeriodo } from "@/modules/configuracion/periodos";
+import { estadoDePeriodos } from "@/modules/configuracion/queries";
 
 export const dynamic = "force-dynamic";
 
@@ -17,9 +17,7 @@ function ultimosMeses(n: number): string[] {
 export default async function PeriodosPage({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   await exigirRol("admin");
   const q = await searchParams;
-  const supabase = await createClient();
-  const { data } = await supabase.from("periodos_contables").select("periodo,estado,motivo");
-  const estado = new Map((data ?? []).map((r: { periodo: string; estado: string }) => [r.periodo, r.estado]));
+  const estado = await estadoDePeriodos();
   return (
     <>
       <Titulo>Períodos contables</Titulo>

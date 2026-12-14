@@ -4,10 +4,9 @@ import { z } from "zod";
 import { Aviso, Boton, Campo, Titulo } from "@/components/ui";
 import { ESCRITURA_FLOTA, LECTURA_FLOTA, VE_DATOS_PERSONALES, puede } from "@/lib/permisos";
 import { exigirRol } from "@/lib/sesion";
-import { createClient } from "@/lib/supabase/server";
 import { actualizarChofer, anularChofer, guardarDatosPersonales, vincularUsuario } from "@/modules/choferes/actions";
 import { FormChofer } from "@/modules/choferes/components/FormChofer";
-import { obtenerChofer, obtenerDatosPersonales } from "@/modules/choferes/queries";
+import { obtenerChofer, obtenerDatosPersonales, usuariosSinFicha } from "@/modules/choferes/queries";
 import { SeccionDocumentos } from "@/modules/documentos/components/SeccionDocumentos";
 import { listarDocumentos } from "@/modules/documentos/queries";
 
@@ -27,16 +26,8 @@ export default async function ChoferPage({ params, searchParams }: { params: Pro
   const dp = veSensibles ? await obtenerDatosPersonales(id) : null;
   const documentos = veSensibles ? await listarDocumentos("chofer", id) : [];
 
-  // Usuarios con rol chofer para vincular (solo admin; RLS ya limita perfiles a admin/gerente).
-  let usuarios: { id: string; email: string }[] = [];
-  if (esAdmin) {
-    const supabase = await createClient();
-    const { data } = await supabase.from("perfiles").select("id,email").eq("rol", "chofer").eq("activo", true).is("anulado_at", null).order("email");
-    // Solo usuarios que todavía no tienen ficha (la propia ficha queda seleccionable). Un usuario no puede estar en dos fichas.
-    const { data: ocupados } = await supabase.from("choferes").select("perfil_id").not("perfil_id", "is", null).neq("id", id).is("anulado_at", null);
-    const enUso = new Set((ocupados ?? []).map((o) => (o as { perfil_id: string }).perfil_id));
-    usuarios = ((data ?? []) as { id: string; email: string }[]).filter((u) => !enUso.has(u.id));
-  }
+  // Usuarios con rol chofer para vincular; la ficha actual no cuenta como ocupada.
+  const usuarios = esAdmin ? await usuariosSinFicha(id) : [];
 
   return (
     <div className="space-y-8">

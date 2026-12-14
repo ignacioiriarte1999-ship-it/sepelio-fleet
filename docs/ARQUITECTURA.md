@@ -16,7 +16,7 @@ Navegador/PWA ──▶ Next.js (Server Components, Server Actions, Route Handle
 | Carpeta | Contenido |
 |---|---|
 | `app/` | Rutas. Hoy: `/login`, `/` (verificación), `/api/health`, `manifest` PWA |
-| `modules/<funcionalidad>/` | Un módulo por dominio (12 reservados). Sin imports cruzados salvo por `index.ts` |
+| `modules/<funcionalidad>/` | Un módulo por dominio: `schemas.ts` → `queries.ts` → `actions.ts` (+ `components/`). Lo que comparten dos módulos va a `lib/`, no se importa de uno a otro |
 | `lib/env.ts` | Validación Zod de variables; separa públicas de secretas |
 | `lib/supabase/` | `client.ts` (navegador), `server.ts` (sesión + `createServiceClient`), `middleware.ts` |
 | `proxy.ts` (middleware en Next 16) | Refresca sesión y exige login salvo rutas públicas |
