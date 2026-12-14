@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { Aviso, Boton, Campo, Seleccion, Titulo } from "@/components/ui";
+import { PlanForm } from "@/components/PlanForm";
+import { Aviso, Titulo } from "@/components/ui";
 import { ESCRITURA_FLOTA, LECTURA_FLOTA, puede } from "@/lib/permisos";
 import { exigirRol } from "@/lib/sesion";
-import { anularPlan, crearPlan } from "@/modules/mantenimiento/actions";
+import { anularPlan } from "@/modules/mantenimiento/actions";
 import { listarPlanes } from "@/modules/mantenimiento/queries";
 import { TIPOS_VEHICULO } from "@/modules/vehiculos/schemas";
 import { listarVehiculos } from "@/modules/vehiculos/queries";
@@ -31,14 +32,11 @@ export default async function PlanesPage({ searchParams }: { searchParams: Promi
         {planes.length === 0 && <li className="opacity-60">Sin planes definidos.</li>}
       </ul>
       {escribe && (
-        <form action={crearPlan} className="grid gap-3 rounded border border-black/10 p-3 sm:grid-cols-2 dark:border-white/15">
-          <Campo label="Tarea" nombre="tarea" requerido />
-          <Seleccion label="Vehículo (o dejar vacío y elegir tipo)" nombre="vehiculo_id" opciones={[["", "—"], ...vehiculos.map((v): [string, string] => [v.id, v.patente])]} />
-          <Seleccion label="Tipo de vehículo" nombre="tipo_vehiculo" opciones={[["", "—"], ...TIPOS_VEHICULO]} />
-          <Campo label="Cada (km)" nombre="intervalo_km" tipo="number" modo="numeric" paso="1" />
-          <Campo label="Cada (días)" nombre="intervalo_dias" tipo="number" modo="numeric" paso="1" />
-          <div className="sm:col-span-2"><Boton>Crear plan</Boton></div>
-        </form>
+        <PlanForm
+          tipos={TIPOS_VEHICULO}
+          vehiculos={vehiculos.map((v) => ({ id: v.id, patente: v.patente, tipo: v.tipo, marca: v.marca, modelo: v.modelo, km_actual: v.km_actual }))}
+          planes={planes.filter((p) => p.activo).map((p) => ({ id: p.id, tarea: p.tarea, vehiculo_id: p.vehiculo_id, tipo_vehiculo: p.tipo_vehiculo, intervalo_km: p.intervalo_km, intervalo_dias: p.intervalo_dias, patente: p.vehiculos?.patente ?? null }))}
+        />
       )}
     </div>
   );
