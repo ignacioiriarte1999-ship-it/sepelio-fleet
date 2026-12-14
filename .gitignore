@@ -26,3 +26,6 @@ supabase/para_sql_editor/
 # Kit de notificaciones para llevar a otros proyectos (copia aparte, no es parte de la app)
 /kit-notificaciones-push/
 /kit-notificaciones-push.zip
+
+# Restos de la CLI de Supabase
+/supabase/.temp/

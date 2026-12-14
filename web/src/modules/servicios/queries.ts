@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import type { EstadoServicio } from "@/types/database";
 
 export interface ServicioFila {
   id: string; numero: string; tipo: string; estado: "programado" | "en_curso" | "finalizado" | "cancelado";
@@ -6,25 +7,25 @@ export interface ServicioFila {
 }
 const COLS = "id,numero,tipo,estado,inicio,fin,origen,destino,observaciones";
 
-export async function listarServicios(estado?: string, limite = 100): Promise<ServicioFila[]> {
+export async function listarServicios(estado?: EstadoServicio, limite = 100): Promise<ServicioFila[]> {
   const supabase = await createClient();
   let q = supabase.from("servicios_funebres").select(COLS).is("anulado_at", null).order("inicio", { ascending: false }).limit(limite);
   if (estado) q = q.eq("estado", estado);
   const { data } = await q;
-  return (data ?? []) as ServicioFila[];
+  return data ?? [];
 }
 
 /** Servicios que admiten asignaciones y gastos (programados o en curso), para los selectores. */
 export async function listarServiciosActivos(): Promise<ServicioFila[]> {
   const supabase = await createClient();
   const { data } = await supabase.from("servicios_funebres").select(COLS).is("anulado_at", null).in("estado", ["programado", "en_curso"]).order("inicio");
-  return (data ?? []) as ServicioFila[];
+  return data ?? [];
 }
 
 export async function obtenerServicio(id: string): Promise<ServicioFila | null> {
   const supabase = await createClient();
   const { data } = await supabase.from("servicios_funebres").select(COLS).eq("id", id).is("anulado_at", null).maybeSingle();
-  return (data as ServicioFila | null) ?? null;
+  return data;
 }
 
 export interface AsignacionServicio {
@@ -35,7 +36,7 @@ export async function asignacionesDeServicio(id: string): Promise<AsignacionServ
   const supabase = await createClient();
   const { data } = await supabase.from("asignaciones").select("id,estado,inicio,fin,km_inicio,km_fin,vehiculos(patente),choferes(nombre,apellido)")
     .eq("servicio_id", id).is("anulado_at", null).order("inicio");
-  return (data ?? []) as unknown as AsignacionServicio[];
+  return data ?? [];
 }
 
 export interface CostoServicioFila { fecha: string; tipo: string; categoria: string; descripcion: string; importe: number; origen_id: string; enlace_id: string }

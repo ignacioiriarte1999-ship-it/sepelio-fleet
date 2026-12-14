@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { unoDe } from "@/lib/filtros";
 import { Aviso, Insignia, Titulo, enlace, enlacePrincipal } from "@/components/ui";
 import { formatoFechaHora } from "@/lib/fechas";
 import { exigirRol } from "@/lib/sesion";
@@ -11,7 +12,7 @@ const tono = { baja: "neutro", media: "aviso", alta: "mal", critica: "mal" } as 
 export default async function NovedadesPage({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; estado?: string }> }) {
   const perfil = await exigirRol("admin", "gerente", "operador", "chofer", "consulta");
   const q = await searchParams;
-  const estado = (ESTADOS_NOVEDAD as readonly string[]).includes(q.estado ?? "") ? q.estado : undefined;
+  const estado = unoDe(ESTADOS_NOVEDAD, q.estado);
   const lista = await listarNovedades(estado);
   return (
     <>

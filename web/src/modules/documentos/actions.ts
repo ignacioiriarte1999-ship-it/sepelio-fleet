@@ -63,7 +63,8 @@ export async function subirDocumento(entidad: "vehiculo" | "chofer", entidadId: 
   if (e1) fallar(ruta, mensajeDeError(e1));
 
   const { error: e2 } = await supabase.from("documentos").insert({
-    [col]: entidadId, tipo: p.data.tipo, numero: p.data.numero, emision: p.data.emision,
+    vehiculo_id: entidad === "vehiculo" ? entidadId : null, chofer_id: entidad === "chofer" ? entidadId : null,
+    tipo: p.data.tipo, numero: p.data.numero, emision: p.data.emision,
     vencimiento: p.data.vencimiento, archivo_id: arch.id, reemplaza_a: reemplazaA,
   });
   if (e2) fallar(ruta, mensajeDeError(e2));

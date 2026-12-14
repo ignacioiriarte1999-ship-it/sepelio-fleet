@@ -1,96 +1,46 @@
 /**
- * Tipos de la base de datos (a mano hasta generar los oficiales):
- *   npx supabase gen types typescript --project-id <ID> > src/types/database.ts
+ * Nombres cómodos para los tipos de la base. Los de verdad se generan desde las migraciones:
+ *   ./scripts/generar-tipos.sh   →   src/types/database.generado.ts
+ * No escribir tipos de tablas a mano acá: lo que diga la base manda.
  */
-export type RolUsuario = "admin" | "gerente" | "operador" | "chofer" | "consulta";
-export type TipoVehiculo = "funebre" | "traslado" | "camioneta" | "administrativo";
-export type EstadoVehiculo = "activo" | "en_taller" | "fuera_de_servicio" | "baja";
-export type TipoCombustible = "nafta" | "gasoil" | "gnc";
-export type EstadoChofer = "activo" | "suspendido" | "baja";
-export type TipoProveedor = "taller" | "estacion" | "aseguradora" | "gestoria" | "otro";
-export type TipoDocumento =
-  | "seguro" | "rto" | "cedula_verde" | "habilitacion" | "patente"
-  | "licencia_conducir" | "libreta_sanitaria" | "otro";
+import type { Database } from "./database.generado";
 
-export interface Perfil {
-  id: string;
-  email: string;
-  nombre: string | null;
-  apellido: string | null;
-  rol: RolUsuario;
-  activo: boolean;
-}
+export type Tablas = Database["public"]["Tables"];
+export type Vistas = Database["public"]["Views"];
+type Enums = Database["public"]["Enums"];
 
-export interface Vehiculo {
-  id: string;
-  patente: string;
-  tipo: TipoVehiculo;
-  marca: string;
-  modelo: string;
-  anio: number | null;
-  vin: string | null;
-  nro_motor: string | null;
-  combustible: TipoCombustible;
-  /** Uno o más (p. ej. nafta + GNC). `combustible` es el principal: el primero de esta lista. */
-  combustibles: TipoCombustible[];
-  /** Litros del tanque de nafta o gasoil; null si el vehículo usa solo GNC. */
-  capacidad_tanque_l: number | null;
-  /** Lo que carga el equipo de GNC, en m³; null si no usa GNC. */
-  capacidad_gnc_m3: number | null;
-  estado: EstadoVehiculo;
-  fecha_alta: string;
-  fecha_baja: string | null;
-  km_actual: number;
-  anulado_at: string | null;
-}
+/** Fila de una tabla o de una vista, tal como la devuelve la base. */
+export type Fila<T extends keyof Tablas> = Tablas[T]["Row"];
+/** Lo que se le pasa a `insert`. */
+export type Insercion<T extends keyof Tablas> = Tablas[T]["Insert"];
 
-export interface Chofer {
-  id: string;
-  perfil_id: string | null;
-  legajo: string | null;
-  nombre: string;
-  apellido: string;
-  estado: EstadoChofer;
-  fecha_ingreso: string | null;
-  licencia_categoria: string | null;
-  licencia_numero: string | null;
-  licencia_vencimiento: string | null;
-  anulado_at: string | null;
-}
+export type RolUsuario = Enums["rol_usuario"];
+export type TipoVehiculo = Enums["tipo_vehiculo"];
+export type EstadoVehiculo = Enums["estado_vehiculo"];
+export type TipoCombustible = Enums["tipo_combustible"];
+export type EstadoChofer = Enums["estado_chofer"];
+export type TipoProveedor = Enums["tipo_proveedor"];
+export type TipoDocumento = Enums["tipo_documento"];
+export type EstadoServicio = Enums["estado_servicio"];
+export type EstadoAsignacion = Enums["estado_asignacion"];
+export type EstadoNovedad = Enums["estado_novedad"];
+export type EstadoAprobacion = Enums["estado_aprobacion"];
+export type TipoGasto = Enums["tipo_gasto"];
+export type EstadoOrden = Enums["estado_orden"];
+export type TipoMantenimiento = Enums["tipo_mantenimiento"];
 
-export interface ChoferDatosPersonales {
-  id: string;
-  chofer_id: string;
-  dni: string | null;
-  cuil: string | null;
-  domicilio: string | null;
-  telefono: string | null;
-  fecha_nacimiento: string | null;
-}
+export type Perfil = Pick<Fila<"perfiles">, "id" | "email" | "nombre" | "apellido" | "rol" | "activo">;
+export type Vehiculo = Fila<"vehiculos">;
+export type Chofer = Fila<"choferes">;
+export type ChoferDatosPersonales = Fila<"choferes_datos_personales">;
+export type Proveedor = Fila<"proveedores">;
+export type Documento = Fila<"documentos">;
 
-export interface Proveedor {
-  id: string;
-  razon_social: string;
-  cuit: string | null;
-  tipo: TipoProveedor;
-  contacto: string | null;
-  telefono: string | null;
-  email: string | null;
-  activo: boolean;
-  anulado_at: string | null;
-}
-
-export interface Documento {
-  id: string;
-  vehiculo_id: string | null;
-  chofer_id: string | null;
-  tipo: TipoDocumento;
-  numero: string | null;
-  emision: string | null;
-  vencimiento: string | null;
-  archivo_id: string | null;
-  vigente: boolean;
-  reemplaza_a: string | null;
-  clasificacion: "normal" | "sensible";
-  anulado_at: string | null;
-}
+/**
+ * Tablas que se anulan con un motivo (ver `lib/anular.ts`). Anular no borra: el registro queda
+ * en el historial y en la auditoría. Si una tabla no está acá, la base no la deja anular así.
+ */
+export type TablaAnulable =
+  | "vehiculos" | "choferes" | "proveedores" | "documentos" | "novedades" | "servicios_funebres"
+  | "asignaciones" | "cargas_combustible" | "lecturas_odometro" | "gastos" | "distribuciones_costo"
+  | "ordenes_mantenimiento" | "orden_items" | "planes_mantenimiento";

@@ -12,12 +12,14 @@ export async function listarOrdenes(limite = 100): Promise<OrdenFila[]> {
   const supabase = await createClient();
   const { data } = await supabase.from("ordenes_mantenimiento").select(COLS).is("anulado_at", null)
     .order("fecha_ingreso", { ascending: false }).limit(limite);
-  return (data ?? []) as unknown as OrdenFila[];
+  // `total` se calcula como costo_mano_obra + costo_repuestos, ambas `not null`: nunca viene null,
+  // pero la columna no está declarada `not null` y el generador no lo puede deducir.
+  return (data ?? []) as OrdenFila[];
 }
 export async function obtenerOrden(id: string): Promise<OrdenFila | null> {
   const supabase = await createClient();
   const { data } = await supabase.from("ordenes_mantenimiento").select(COLS).eq("id", id).is("anulado_at", null).maybeSingle();
-  return (data as unknown as OrdenFila | null) ?? null;
+  return data as OrdenFila | null; // ídem `total`: calculada sobre columnas `not null`.
 }
 export interface ItemFila { id: string; concepto: string; cantidad: number; precio_unitario: number; subtotal: number }
 export async function listarItems(ordenId: string): Promise<ItemFila[]> {
@@ -29,5 +31,5 @@ export interface PlanFila { id: string; vehiculo_id: string | null; tipo_vehicul
 export async function listarPlanes(): Promise<PlanFila[]> {
   const supabase = await createClient();
   const { data } = await supabase.from("planes_mantenimiento").select("id,vehiculo_id,tipo_vehiculo,tarea,intervalo_km,intervalo_dias,activo,vehiculos(patente)").is("anulado_at", null).order("tarea");
-  return (data ?? []) as unknown as PlanFila[];
+  return data ?? [];
 }

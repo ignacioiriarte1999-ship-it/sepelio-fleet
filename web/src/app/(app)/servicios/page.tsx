@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Filtros } from "@/components/Filtros";
 import { Aviso, Insignia, Titulo, enlacePrincipal } from "@/components/ui";
-import { filtrarServicios, texto } from "@/lib/filtros";
+import { filtrarServicios, texto, unoDe } from "@/lib/filtros";
 import { formatoFechaHora } from "@/lib/fechas";
 import { ESCRITURA_FLOTA, puede } from "@/lib/permisos";
 import { exigirRol } from "@/lib/sesion";
@@ -15,7 +15,7 @@ const tono = { programado: "neutro", en_curso: "ok", finalizado: "neutro", cance
 export default async function ServiciosPage({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; estado?: string; q?: string }> }) {
   const perfil = await exigirRol("admin", "gerente", "operador", "chofer", "consulta");
   const q = await searchParams;
-  const estado = (ESTADOS_SERVICIO as readonly string[]).includes(q.estado ?? "") ? q.estado : undefined;
+  const estado = unoDe(ESTADOS_SERVICIO, q.estado);
   const todos = await listarServicios(estado);
   const fq = texto(q.q);
   const lista = filtrarServicios(todos, fq);

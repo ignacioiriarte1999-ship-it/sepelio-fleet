@@ -1,6 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { exito, fallar, mensajeDeError, primerError } from "@/lib/acciones";
+import type { Insercion } from "@/types/database";
 import { anularRegistro } from "@/lib/anular";
 import { exigirRol } from "@/lib/sesion";
 import { createClient } from "@/lib/supabase/server";
@@ -32,7 +33,8 @@ export async function crearVehiculo(formData: FormData) {
   const vtv = vtvSchema.safeParse(formData.get("vtv_vencimiento"));
   if (!vtv.success) fallar("/vehiculos/nuevo", primerError(vtv.error));
   const supabase = await createClient();
-  const { data, error } = await supabase.from("vehiculos").insert(p.data).select("id").single();
+  // `combustible` lo completa el trigger t29_combustibles a partir de `combustibles`; los tipos generados no ven triggers.
+  const { data, error } = await supabase.from("vehiculos").insert(p.data as Insercion<"vehiculos">).select("id").single();
   if (error) fallar("/vehiculos/nuevo", mensajeDeError(error));
   // El km solo entra por el libro de lecturas (el trigger actualiza km_actual). Si falla, el vehículo ya existe: se avisa.
   if (km.data !== null) {

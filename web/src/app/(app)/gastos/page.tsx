@@ -1,20 +1,20 @@
 import Link from "next/link";
 import { Filtros } from "@/components/Filtros";
 import { Aviso, Insignia, Titulo, enlacePrincipal } from "@/components/ui";
-import { filtrarGastos, texto } from "@/lib/filtros";
+import { filtrarGastos, texto, unoDe } from "@/lib/filtros";
 import { formatoFecha } from "@/lib/fechas";
 import { exigirRol } from "@/lib/sesion";
 import { listarGastos } from "@/modules/gastos/queries";
 
 export const dynamic = "force-dynamic";
 const tono = { pendiente: "aviso", aprobado: "ok", rechazado: "mal" } as const;
-const ESTADOS = ["pendiente", "aprobado", "rechazado"];
+const ESTADOS = ["pendiente", "aprobado", "rechazado"] as const;
 const ESTADOS_OPC: [string, string][] = [["pendiente", "Pendiente"], ["aprobado", "Aprobado"], ["rechazado", "Rechazado"]];
 
 export default async function GastosPage({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; estado?: string; q?: string }> }) {
   await exigirRol("admin", "gerente", "operador");
   const q = await searchParams;
-  const estado = ESTADOS.includes(q.estado ?? "") ? q.estado : undefined;
+  const estado = unoDe(ESTADOS, q.estado);
   const todos = await listarGastos({ estado });
   const fq = texto(q.q);
   const gastos = filtrarGastos(todos, fq);

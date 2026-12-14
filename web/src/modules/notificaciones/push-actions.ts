@@ -16,7 +16,7 @@ export async function guardarSuscripcionPush(datos: unknown): Promise<Resultado>
   if (!p.success) return { ok: false, error: "El navegador entregó una suscripción inválida. Probá de nuevo." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("registrar_suscripcion_push", {
-    p_endpoint: p.data.endpoint, p_p256dh: p.data.keys.p256dh, p_auth: p.data.keys.auth, p_dispositivo: p.data.dispositivo ?? null,
+    p_endpoint: p.data.endpoint, p_p256dh: p.data.keys.p256dh, p_auth: p.data.keys.auth, p_dispositivo: p.data.dispositivo ?? undefined,
   });
   return error ? { ok: false, error: mensajeDeError(error) } : { ok: true };
 }

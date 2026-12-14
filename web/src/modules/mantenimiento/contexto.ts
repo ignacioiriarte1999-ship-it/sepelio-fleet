@@ -53,7 +53,7 @@ export async function contextoVehiculo(vehiculoId: string): Promise<ContextoVehi
     supabase.from("recordatorio_reglas").select("base,anticipaciones_dias,anticipacion_km")
       .eq("tipo_objeto", "plan_mantenimiento").eq("activa", true).is("anulado_at", null),
   ]);
-  const ordenes = (ordenesR.data ?? []) as unknown as OrdenFila[];
+  const ordenes = (ordenesR.data ?? []) as OrdenFila[]; // `total` es calculada; ver mantenimiento/queries.ts.
   const planes = (planesR.data ?? []) as { id: string; vehiculo_id: string | null; tarea: string; intervalo_km: number | null; intervalo_dias: number | null }[];
   const kmInicial = (primeraR.data as { km: number } | null)?.km ?? null;
   const anticipacion = anticipacionDeReglas((reglasR.data ?? []) as ReglaAviso[]);

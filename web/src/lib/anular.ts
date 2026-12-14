@@ -3,11 +3,16 @@ import { exito, fallar, mensajeDeError, primerError } from "@/lib/acciones";
 import { exigirRol } from "@/lib/sesion";
 import { createClient } from "@/lib/supabase/server";
 import { motivo as motivoValido } from "@/lib/validacion";
-import type { RolUsuario } from "@/types/database";
+import type { RolUsuario, TablaAnulable } from "@/types/database";
+
+interface ConsultaAnulacion {
+  eq(columna: string, valor: string): ConsultaAnulacion;
+  select(columnas: "id"): Promise<{ data: { id: string }[] | null; error: { code?: string; message: string } | null }>;
+}
 
 export interface Anulacion {
-  /** Tabla y fila que se anulan. */
-  tabla: string;
+  /** Tabla y fila que se anulan. El nombre se valida contra el esquema real. */
+  tabla: TablaAnulable;
   id: string;
   /** Quiénes pueden anular en la aplicación; la autoridad final es RLS. */
   roles: RolUsuario[];
@@ -34,7 +39,12 @@ export async function anularRegistro(a: Anulacion): Promise<never> {
   const m = motivoValido.safeParse(a.formData.get("motivo"));
   if (!m.success) fallar(a.ruta, primerError(m.error));
   const supabase = await createClient();
-  let q = supabase.from(a.tabla).update({ motivo_anulacion: m.data }).eq("id", a.id);
+  // `tabla` es una unión, así que TypeScript no puede resolver una sola forma de update: se le dice acá,
+  // una vez, en vez de repetir la consulta en cada módulo. Todas estas tablas tienen `motivo_anulacion` e `id`.
+  const tabla = supabase.from(a.tabla) as unknown as {
+    update(cambios: { motivo_anulacion: string }): ConsultaAnulacion;
+  };
+  let q = tabla.update({ motivo_anulacion: m.data }).eq("id", a.id);
   for (const [columna, valor] of Object.entries(a.condiciones ?? {})) q = q.eq(columna, valor);
   const { data, error } = await q.select("id");
   if (error) fallar(a.ruta, mensajeDeError(error));

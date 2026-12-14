@@ -53,7 +53,7 @@ export async function actualizarRegla(id: string, formData: FormData) {
   if ((base === "km" || base === "ambos") && p.data.anticipacion_km === null) fallar(ruta, "Esta regla usa kilometraje: indicá la anticipación en km.");
   const { data, error } = await supabase.from("recordatorio_reglas").update({
     anticipaciones_dias: p.data.anticipaciones, anticipacion_km: p.data.anticipacion_km, roles_destino: p.data.roles,
-    canales: ["in_app", ...(p.data.email ? ["email"] : []), ...(conWhatsapp ? ["whatsapp"] : [])], activa: p.data.activa,
+    canales: ["in_app", ...(p.data.email ? ["email" as const] : []), ...(conWhatsapp ? ["whatsapp" as const] : [])], activa: p.data.activa,
   }).eq("id", id).select("id");
   if (error) fallar(ruta, mensajeDeError(error));
   if (!data?.length) fallar(ruta, "No se pudo actualizar la regla.");
@@ -80,7 +80,8 @@ export async function desactivarWhatsapp() {
   const ruta = "/notificaciones/preferencias";
   const supabase = await createClient();
   const { data } = await supabase.from("perfiles").select("telefono_whatsapp").eq("id", perfil.id).maybeSingle();
-  const { error } = await supabase.rpc("guardar_whatsapp", { p_telefono: (data as { telefono_whatsapp: string | null } | null)?.telefono_whatsapp ?? null, p_acepta: false });
+  // La función hace `nullif(btrim(p_telefono), '')`: mandar "" es lo mismo que mandar null.
+  const { error } = await supabase.rpc("guardar_whatsapp", { p_telefono: data?.telefono_whatsapp ?? "", p_acepta: false });
   if (error) fallar(ruta, mensajeDeError(error));
   revalidatePath(ruta);
   exito(ruta, "WhatsApp desactivado");

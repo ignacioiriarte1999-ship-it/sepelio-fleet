@@ -11,7 +11,7 @@ export async function listarCargas(limite = 100): Promise<CargaFila[]> {
   const { data } = await supabase.from("cargas_combustible")
     .select("id,fecha_hora,litros,importe_total,km,tanque_lleno,requiere_revision,motivo_revision,nro_comprobante,combustible,vehiculos(patente),choferes(nombre,apellido)")
     .is("anulado_at", null).order("fecha_hora", { ascending: false }).limit(limite);
-  return (data ?? []) as unknown as CargaFila[];
+  return data ?? [];
 }
 
 export interface RendimientoFila {
@@ -24,5 +24,7 @@ export async function listarRendimiento(vehiculoId: string, limite = 6): Promise
   const { data } = await supabase.from("v_rendimiento_combustible")
     .select("carga_id,fecha_hora,km_recorridos,litros,importe,km_por_litro,combustible_por_km,combustible")
     .eq("vehiculo_id", vehiculoId).order("fecha_hora", { ascending: false }).limit(limite);
-  return (data ?? []) as unknown as RendimientoFila[];
+  // La vista calcula km_recorridos, litros e importe con joins internos sobre columnas `not null`:
+  // no pueden venir vacíos, pero Postgres marca como anulable toda columna que sale de una expresión.
+  return (data ?? []) as RendimientoFila[];
 }

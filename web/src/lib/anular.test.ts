@@ -32,7 +32,7 @@ function fingirBase(resultado: { data: unknown[] | null; error: { code?: string;
 
 const { anularRegistro } = await import("./anular");
 
-const base = { tabla: "vehiculos", id: "v1", roles: ["admin" as const, "operador" as const], ruta: "/vehiculos/v1", ok: "Vehículo anulado" };
+const base = { tabla: "vehiculos" as const, id: "v1", roles: ["admin" as const, "operador" as const], ruta: "/vehiculos/v1", ok: "Vehículo anulado" };
 const form = (motivo?: string) => { const f = new FormData(); if (motivo !== undefined) f.set("motivo", motivo); return f; };
 /** Corre la anulación y devuelve a dónde terminó redirigiendo. */
 async function correr(opts: Parameters<typeof anularRegistro>[0]): Promise<string> {
@@ -58,7 +58,7 @@ describe("anularRegistro", () => {
 
   it("agrega las condiciones extra a la consulta (p. ej. solo lecturas manuales)", async () => {
     bd = fingirBase({ data: [{ id: "l1" }], error: null });
-    await correr({ ...base, tabla: "lecturas_odometro", id: "l1", formData: form("Km mal tipeado"), condiciones: { origen: "manual" } });
+    await correr({ ...base, tabla: "lecturas_odometro" as const, id: "l1", formData: form("Km mal tipeado"), condiciones: { origen: "manual" } });
     expect(bd.consulta.filtros).toEqual([["id", "l1"], ["origen", "manual"]]);
   });
 

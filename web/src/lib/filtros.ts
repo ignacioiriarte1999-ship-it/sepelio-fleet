@@ -40,3 +40,11 @@ export function filtrarOrdenes<T extends { estado: string; tipo: string; descrip
   return lista.filter((o) => (!f.estado || o.estado === f.estado) && (!f.tipo || o.tipo === f.tipo) &&
     coincide([o.vehiculos?.patente, o.descripcion, o.proveedores?.razon_social], f.q ?? ""));
 }
+
+/**
+ * El valor de la URL, solo si es uno de los permitidos (si no, sin filtro). Además le dice a TypeScript
+ * cuál de ellos es, para que la consulta a la base valide el nombre del estado contra el esquema real.
+ */
+export function unoDe<T extends string>(permitidos: readonly T[], valor: string | undefined): T | undefined {
+  return permitidos.includes(valor as T) ? (valor as T) : undefined;
+}

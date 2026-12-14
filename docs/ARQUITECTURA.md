@@ -20,7 +20,8 @@ Navegador/PWA ──▶ Next.js (Server Components, Server Actions, Route Handle
 | `lib/env.ts` | Validación Zod de variables; separa públicas de secretas |
 | `lib/supabase/` | `client.ts` (navegador), `server.ts` (sesión + `createServiceClient`), `middleware.ts` |
 | `proxy.ts` (middleware en Next 16) | Refresca sesión y exige login salvo rutas públicas |
-| `types/database.ts` | Tipos de BD (regenerables con la CLI de Supabase) |
+| `types/database.generado.ts` | Tipos de la base, generados desde las migraciones por `./scripts/generar-tipos.sh`. No se edita |
+| `types/database.ts` | Nombres cómodos derivados de los generados (`Vehiculo`, `RolUsuario`, …). Sin tipos de tabla escritos a mano |
 
 ## Modelo de datos (28 tablas)
 - **Identidad/config:** `perfiles`, `configuracion`, `proveedores`, `categorias_gasto`, `periodos_contables`, `archivos`

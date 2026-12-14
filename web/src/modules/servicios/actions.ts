@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { exito, fallar, mensajeDeError, primerError } from "@/lib/acciones";
 import { anularRegistro } from "@/lib/anular";
 import { exigirRol } from "@/lib/sesion";
+import type { EstadoServicio } from "@/types/database";
 import { createClient } from "@/lib/supabase/server";
 import { finalizarSchema, servicioEdicionSchema, servicioSchema } from "./schemas";
 
@@ -32,7 +33,7 @@ export async function actualizarServicio(id: string, formData: FormData) {
   exito(ruta, "Cambios guardados");
 }
 
-async function cambiarEstado(id: string, cambios: Record<string, string>, desde: string[], mensaje: string) {
+async function cambiarEstado(id: string, cambios: { estado: EstadoServicio; fin?: string }, desde: EstadoServicio[], mensaje: string) {
   await exigirRol(...ESCRIBEN);
   const ruta = `/servicios/${id}`;
   const supabase = await createClient();

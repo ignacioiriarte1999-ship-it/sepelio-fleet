@@ -2,13 +2,14 @@ import { createServerClient } from "@supabase/ssr";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { endurecerCookie } from "@/lib/cookies";
+import type { Database } from "@/types/database.generado";
 import { publicEnv, serverEnv } from "@/lib/env";
 
 /** Cliente del servidor con la sesión del usuario (RLS aplica siempre). */
 export async function createClient() {
   const env = publicEnv();
   const cookieStore = await cookies();
-  return createServerClient(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_ANON_KEY, {
+  return createServerClient<Database>(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_ANON_KEY, {
     cookies: {
       getAll: () => cookieStore.getAll(),
       setAll: (list) => {
@@ -29,7 +30,7 @@ export async function createClient() {
 export function createServiceClient() {
   const pub = publicEnv();
   const srv = serverEnv();
-  return createAdminClient(pub.NEXT_PUBLIC_SUPABASE_URL, srv.SUPABASE_SERVICE_ROLE_KEY, {
+  return createAdminClient<Database>(pub.NEXT_PUBLIC_SUPABASE_URL, srv.SUPABASE_SERVICE_ROLE_KEY, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 }

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { unoDe } from "@/lib/filtros";
 import { Aviso, Insignia, Titulo, enlace, enlacePrincipal } from "@/components/ui";
 import { formatoFechaHora } from "@/lib/fechas";
 import { ESCRITURA_FLOTA, puede } from "@/lib/permisos";
@@ -6,13 +7,13 @@ import { exigirRol } from "@/lib/sesion";
 import { listarAsignaciones } from "@/modules/asignaciones/queries";
 
 export const dynamic = "force-dynamic";
-const ESTADOS = ["programada", "en_curso", "cerrada", "cancelada"];
+const ESTADOS = ["programada", "en_curso", "cerrada", "cancelada"] as const;
 const tono = { programada: "neutro", en_curso: "ok", cerrada: "neutro", cancelada: "mal" } as const;
 
 export default async function AsignacionesPage({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; estado?: string }> }) {
   const perfil = await exigirRol("admin", "gerente", "operador", "chofer", "consulta");
   const q = await searchParams;
-  const estado = ESTADOS.includes(q.estado ?? "") ? q.estado : undefined;
+  const estado = unoDe(ESTADOS, q.estado);
   const lista = await listarAsignaciones(estado);
   return (
     <>
