@@ -36,4 +36,3 @@ export const asignacionSchema = z
 export const kmSchema = (campo: string) => z.object({ km: enteroReq(campo) });
 export const iniciarSchema = kmSchema("El km de salida");
 export const cerrarSchema = kmSchema("El km de llegada");
-export const motivoSchema = z.object({ motivo: z.string().trim().min(5, "Indicá un motivo (mínimo 5 caracteres)").max(300) });

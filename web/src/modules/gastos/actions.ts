@@ -3,9 +3,10 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { guardarArchivo } from "@/lib/archivos";
 import { exito, fallar, mensajeDeError, primerError } from "@/lib/acciones";
+import { anularRegistro } from "@/lib/anular";
 import { exigirRol } from "@/lib/sesion";
 import { createClient } from "@/lib/supabase/server";
-import { distribucionSchema, gastoSchema, lineasManuales, motivoSchema } from "./schemas";
+import { distribucionSchema, gastoSchema, lineasManuales } from "./schemas";
 
 export async function crearGasto(formData: FormData) {
   await exigirRol("admin", "gerente", "operador");
@@ -41,16 +42,8 @@ export async function aprobarGasto(id: string) { await cambiarAprobacion(id, "ap
 export async function rechazarGasto(id: string) { await cambiarAprobacion(id, "rechazado", "Gasto rechazado"); }
 
 export async function anularGasto(id: string, formData: FormData) {
-  await exigirRol("admin", "gerente");
-  const ruta = `/gastos/${id}`;
-  const p = motivoSchema.safeParse(Object.fromEntries(formData));
-  if (!p.success) fallar(ruta, primerError(p.error));
-  const supabase = await createClient();
-  const { data, error } = await supabase.from("gastos").update({ motivo_anulacion: p.data.motivo }).eq("id", id).select("id");
-  if (error) fallar(ruta, mensajeDeError(error));
-  if (!data?.length) fallar(ruta, "No se pudo anular.");
-  revalidatePath("/gastos");
-  exito("/gastos", "Gasto anulado");
+  return anularRegistro({ tabla: "gastos", id, roles: ["admin", "gerente"], formData,
+    ruta: `/gastos/${id}`, destino: "/gastos", ok: "Gasto anulado" });
 }
 
 export async function distribuirGasto(id: string, formData: FormData) {
@@ -72,14 +65,7 @@ export async function distribuirGasto(id: string, formData: FormData) {
 }
 
 export async function anularDistribucion(gastoId: string, distribucionId: string, formData: FormData) {
-  await exigirRol("admin", "gerente");
-  const ruta = `/gastos/${gastoId}`;
-  const p = motivoSchema.safeParse(Object.fromEntries(formData));
-  if (!p.success) fallar(ruta, primerError(p.error));
-  const supabase = await createClient();
-  const { data, error } = await supabase.from("distribuciones_costo").update({ motivo_anulacion: p.data.motivo }).eq("id", distribucionId).select("id");
-  if (error) fallar(ruta, mensajeDeError(error));
-  if (!data?.length) fallar(ruta, "No se pudo anular la distribución.");
-  revalidatePath(ruta);
-  exito(ruta, "Distribución anulada: ya se puede volver a distribuir");
+  return anularRegistro({ tabla: "distribuciones_costo", id: distribucionId, roles: ["admin", "gerente"], formData,
+    ruta: `/gastos/${gastoId}`, ok: "Distribución anulada: ya se puede volver a distribuir",
+    sinEfecto: "No se pudo anular la distribución." });
 }

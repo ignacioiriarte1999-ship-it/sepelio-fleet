@@ -1,9 +1,10 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { exito, fallar, mensajeDeError, primerError } from "@/lib/acciones";
+import { anularRegistro } from "@/lib/anular";
 import { exigirRol } from "@/lib/sesion";
 import { createClient } from "@/lib/supabase/server";
-import { finalizarSchema, motivoSchema, servicioEdicionSchema, servicioSchema } from "./schemas";
+import { finalizarSchema, servicioEdicionSchema, servicioSchema } from "./schemas";
 
 const ESCRIBEN = ["admin", "operador"] as const;
 
@@ -57,14 +58,6 @@ export async function cancelarServicio(id: string, formData: FormData) {
 }
 
 export async function anularServicio(id: string, formData: FormData) {
-  await exigirRol(...ESCRIBEN);
-  const ruta = `/servicios/${id}`;
-  const p = motivoSchema.safeParse(Object.fromEntries(formData));
-  if (!p.success) fallar(ruta, primerError(p.error));
-  const supabase = await createClient();
-  const { data, error } = await supabase.from("servicios_funebres").update({ motivo_anulacion: p.data.motivo }).eq("id", id).select("id");
-  if (error) fallar(ruta, mensajeDeError(error));
-  if (!data?.length) fallar(ruta, "No se pudo anular.");
-  revalidatePath("/servicios");
-  exito("/servicios", "Servicio anulado");
+  return anularRegistro({ tabla: "servicios_funebres", id, roles: [...ESCRIBEN], formData,
+    ruta: `/servicios/${id}`, destino: "/servicios", ok: "Servicio anulado" });
 }

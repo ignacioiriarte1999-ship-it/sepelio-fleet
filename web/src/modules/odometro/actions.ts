@@ -2,9 +2,10 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { exito, fallar, mensajeDeError, primerError } from "@/lib/acciones";
+import { anularRegistro } from "@/lib/anular";
 import { exigirRol } from "@/lib/sesion";
 import { createClient } from "@/lib/supabase/server";
-import { lecturaSchema, motivoSchema } from "./schemas";
+import { lecturaSchema } from "./schemas";
 
 export async function registrarLecturaManual(vehiculoId: string, formData: FormData) {
   await exigirRol("admin", "operador");
@@ -21,15 +22,7 @@ export async function registrarLecturaManual(vehiculoId: string, formData: FormD
 
 /** Solo lecturas manuales y solo admin: las de carga/asignación se corrigen anulando el evento que las originó. */
 export async function anularLectura(vehiculoId: string, lecturaId: string, formData: FormData) {
-  await exigirRol("admin");
-  const ruta = `/vehiculos/${vehiculoId}`;
-  const p = motivoSchema.safeParse(Object.fromEntries(formData));
-  if (!p.success) fallar(ruta, primerError(p.error));
-  const supabase = await createClient();
-  const { data, error } = await supabase.from("lecturas_odometro").update({ motivo_anulacion: p.data.motivo })
-    .eq("id", lecturaId).eq("origen", "manual").select("id");
-  if (error) fallar(ruta, mensajeDeError(error));
-  if (!data?.length) fallar(ruta, "Solo se pueden anular lecturas manuales; las demás se corrigen anulando su carga o asignación.");
-  revalidatePath(ruta);
-  exito(ruta, "Lectura anulada");
+  return anularRegistro({ tabla: "lecturas_odometro", id: lecturaId, roles: ["admin"], formData,
+    ruta: `/vehiculos/${vehiculoId}`, ok: "Lectura anulada", condiciones: { origen: "manual" },
+    sinEfecto: "Solo se pueden anular lecturas manuales; las demás se corrigen anulando su carga o asignación." });
 }

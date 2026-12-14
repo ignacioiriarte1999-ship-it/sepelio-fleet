@@ -26,4 +26,3 @@ export const servicioSchema = base.extend({
 export const servicioEdicionSchema = base.superRefine(finMayorAlInicio);
 
 export const finalizarSchema = z.object({ fin: instanteLocalReq });
-export const motivoSchema = z.object({ motivo: z.string().trim().min(5, "Indicá un motivo (mínimo 5 caracteres)").max(300) });

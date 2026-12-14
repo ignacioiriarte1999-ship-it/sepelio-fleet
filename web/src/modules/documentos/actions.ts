@@ -3,8 +3,10 @@ import { createHash, randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { exito, fallar, mensajeDeError, primerError } from "@/lib/acciones";
+import { anularRegistro } from "@/lib/anular";
 import { exigirRol } from "@/lib/sesion";
 import { createClient } from "@/lib/supabase/server";
+import type { RolUsuario } from "@/types/database";
 import { detectarMime, documentoSchema, EXTENSION, MAX_BYTES, sanearNombre } from "./schemas";
 
 const uuid = z.string().uuid();
@@ -14,8 +16,9 @@ function rutaDe(entidad: "vehiculo" | "chofer", id: string) {
 }
 
 /** Vehículos: admin u operador. Documentos de personas (datos sensibles): solo admin. */
+const ROLES_DOC = { vehiculo: ["admin", "operador"], chofer: ["admin"] } as const satisfies Record<string, readonly RolUsuario[]>;
 async function autorizar(entidad: "vehiculo" | "chofer") {
-  return entidad === "vehiculo" ? exigirRol("admin", "operador") : exigirRol("admin");
+  return exigirRol(...ROLES_DOC[entidad]);
 }
 
 export async function subirDocumento(entidad: "vehiculo" | "chofer", entidadId: string, formData: FormData) {
@@ -70,14 +73,6 @@ export async function subirDocumento(entidad: "vehiculo" | "chofer", entidadId: 
 }
 
 export async function anularDocumento(entidad: "vehiculo" | "chofer", entidadId: string, documentoId: string, formData: FormData) {
-  await autorizar(entidad);
-  const ruta = rutaDe(entidad, entidadId);
-  const motivo = z.string().trim().min(5, "Indicá un motivo (mínimo 5 caracteres)").safeParse(formData.get("motivo"));
-  if (!motivo.success) fallar(ruta, primerError(motivo.error));
-  const supabase = await createClient();
-  const { data, error } = await supabase.from("documentos").update({ motivo_anulacion: motivo.data }).eq("id", documentoId).select("id");
-  if (error) fallar(ruta, mensajeDeError(error));
-  if (!data?.length) fallar(ruta, "No se pudo anular el documento.");
-  revalidatePath(ruta);
-  exito(ruta, "Documento anulado");
+  return anularRegistro({ tabla: "documentos", id: documentoId, roles: [...ROLES_DOC[entidad]], formData,
+    ruta: rutaDe(entidad, entidadId), ok: "Documento anulado", sinEfecto: "No se pudo anular el documento." });
 }

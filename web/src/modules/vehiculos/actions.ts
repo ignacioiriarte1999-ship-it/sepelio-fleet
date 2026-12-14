@@ -1,9 +1,10 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { exito, fallar, mensajeDeError, primerError } from "@/lib/acciones";
+import { anularRegistro } from "@/lib/anular";
 import { exigirRol } from "@/lib/sesion";
 import { createClient } from "@/lib/supabase/server";
-import { datosVehiculo, kmInicialSchema, motivoSchema, vehiculoEdicionSchema, vehiculoSchema, vtvSchema } from "./schemas";
+import { datosVehiculo, kmInicialSchema, vehiculoEdicionSchema, vehiculoSchema, vtvSchema } from "./schemas";
 
 type Cliente = Awaited<ReturnType<typeof createClient>>;
 
@@ -81,16 +82,7 @@ export async function darDeBajaVehiculo(id: string, formData: FormData) {
   exito(ruta, "Vehículo dado de baja");
 }
 
-/** Anular = corregir un alta errónea. No borra: queda en el historial y en la auditoría. */
 export async function anularVehiculo(id: string, formData: FormData) {
-  await exigirRol(...ESCRITORES);
-  const ruta = `/vehiculos/${id}`;
-  const p = motivoSchema.safeParse(Object.fromEntries(formData));
-  if (!p.success) fallar(ruta, primerError(p.error));
-  const supabase = await createClient();
-  const { data, error } = await supabase.from("vehiculos").update({ motivo_anulacion: p.data.motivo }).eq("id", id).select("id");
-  if (error) fallar(ruta, mensajeDeError(error));
-  if (!data?.length) fallar(ruta, "No se pudo anular.");
-  revalidatePath("/vehiculos");
-  exito("/vehiculos", "Vehículo anulado");
+  return anularRegistro({ tabla: "vehiculos", id, roles: [...ESCRITORES], formData,
+    ruta: `/vehiculos/${id}`, destino: "/vehiculos", ok: "Vehículo anulado" });
 }

@@ -2,9 +2,10 @@
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { exito, fallar, mensajeDeError, primerError } from "@/lib/acciones";
+import { anularRegistro } from "@/lib/anular";
 import { exigirRol } from "@/lib/sesion";
 import { createClient } from "@/lib/supabase/server";
-import { asignacionSchema, cerrarSchema, iniciarSchema, motivoSchema } from "./schemas";
+import { asignacionSchema, cerrarSchema, iniciarSchema } from "./schemas";
 
 const ESCRIBEN = ["admin", "operador"] as const;
 
@@ -58,14 +59,6 @@ export async function cancelarAsignacion(id: string) {
 }
 
 export async function anularAsignacion(id: string, formData: FormData) {
-  await exigirRol(...ESCRIBEN);
-  const ruta = `/asignaciones/${id}`;
-  const p = motivoSchema.safeParse(Object.fromEntries(formData));
-  if (!p.success) fallar(ruta, primerError(p.error));
-  const supabase = await createClient();
-  const { data, error } = await supabase.from("asignaciones").update({ motivo_anulacion: p.data.motivo }).eq("id", id).select("id");
-  if (error) fallar(ruta, mensajeDeError(error));
-  if (!data?.length) fallar(ruta, "No se pudo anular.");
-  revalidatePath("/asignaciones");
-  exito("/asignaciones", "Asignación anulada (sus lecturas de odómetro también)");
+  return anularRegistro({ tabla: "asignaciones", id, roles: [...ESCRIBEN], formData,
+    ruta: `/asignaciones/${id}`, destino: "/asignaciones", ok: "Asignación anulada (sus lecturas de odómetro también)" });
 }

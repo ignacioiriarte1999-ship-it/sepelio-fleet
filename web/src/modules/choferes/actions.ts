@@ -2,9 +2,9 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { exito, fallar, mensajeDeError, primerError } from "@/lib/acciones";
+import { anularRegistro } from "@/lib/anular";
 import { exigirRol } from "@/lib/sesion";
 import { createClient } from "@/lib/supabase/server";
-import { motivoSchema } from "@/modules/vehiculos/schemas";
 import { choferEdicionSchema, choferSchema, datosPersonalesSchema } from "./schemas";
 
 export async function crearChofer(formData: FormData) {
@@ -81,14 +81,6 @@ export async function vincularUsuario(choferId: string, formData: FormData) {
 }
 
 export async function anularChofer(id: string, formData: FormData) {
-  await exigirRol("admin", "operador");
-  const ruta = `/choferes/${id}`;
-  const p = motivoSchema.safeParse(Object.fromEntries(formData));
-  if (!p.success) fallar(ruta, primerError(p.error));
-  const supabase = await createClient();
-  const { data, error } = await supabase.from("choferes").update({ motivo_anulacion: p.data.motivo }).eq("id", id).select("id");
-  if (error) fallar(ruta, mensajeDeError(error));
-  if (!data?.length) fallar(ruta, "No se pudo anular.");
-  revalidatePath("/choferes");
-  exito("/choferes", "Chofer anulado");
+  return anularRegistro({ tabla: "choferes", id, roles: ["admin", "operador"], formData,
+    ruta: `/choferes/${id}`, destino: "/choferes", ok: "Chofer anulado" });
 }

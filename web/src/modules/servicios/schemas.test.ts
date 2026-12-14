@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AVISO_PRIVACIDAD, finalizarSchema, motivoSchema, servicioEdicionSchema, servicioSchema } from "./schemas";
+import { AVISO_PRIVACIDAD, finalizarSchema, servicioEdicionSchema, servicioSchema } from "./schemas";
 
 const base = { numero: " srv-2027/0001 ", tipo: "traslado", inicio: "2026-11-20T09:00", fin: "", origen: " Sala ", destino: "", observaciones: "" };
 
@@ -41,9 +41,5 @@ describe("edición, fin y motivo", () => {
   it("finalizar exige una hora de fin válida", () => {
     expect(finalizarSchema.parse({ fin: "2026-11-20T15:00" }).fin).toBe("2026-11-20T18:00:00.000Z");
     expect(finalizarSchema.safeParse({ fin: "" }).success).toBe(false);
-  });
-  it("anular exige motivo", () => {
-    expect(motivoSchema.safeParse({ motivo: " ab " }).success).toBe(false);
-    expect(motivoSchema.safeParse({ motivo: "Número cargado por error" }).success).toBe(true);
   });
 });

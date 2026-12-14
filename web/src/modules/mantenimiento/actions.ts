@@ -1,14 +1,14 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { z } from "zod";
 import { guardarArchivo } from "@/lib/archivos";
 import { exito, fallar, mensajeDeError, primerError } from "@/lib/acciones";
+import { anularRegistro } from "@/lib/anular";
 import { exigirRol } from "@/lib/sesion";
 import { createClient } from "@/lib/supabase/server";
+import { motivo } from "@/lib/validacion";
 import { cierreSchema, itemSchema, ordenSchema, planSchema } from "./schemas";
 
 const ESCRIBEN = ["admin", "operador"] as const;
-const motivo = z.string().trim().min(5, "Indicá un motivo (mínimo 5 caracteres)").max(300);
 
 export async function crearOrden(formData: FormData) {
   await exigirRol(...ESCRIBEN);
@@ -34,16 +34,8 @@ export async function agregarItem(ordenId: string, formData: FormData) {
 }
 
 export async function anularItem(ordenId: string, itemId: string, formData: FormData) {
-  await exigirRol(...ESCRIBEN);
-  const ruta = `/mantenimiento/${ordenId}`;
-  const m = motivo.safeParse(formData.get("motivo"));
-  if (!m.success) fallar(ruta, primerError(m.error));
-  const supabase = await createClient();
-  const { data, error } = await supabase.from("orden_items").update({ motivo_anulacion: m.data }).eq("id", itemId).select("id");
-  if (error) fallar(ruta, mensajeDeError(error));
-  if (!data?.length) fallar(ruta, "No se pudo anular el ítem.");
-  revalidatePath(ruta);
-  exito(ruta, "Ítem anulado");
+  return anularRegistro({ tabla: "orden_items", id: itemId, roles: [...ESCRIBEN], formData,
+    ruta: `/mantenimiento/${ordenId}`, ok: "Ítem anulado", sinEfecto: "No se pudo anular el ítem." });
 }
 
 /** Cierra la orden: fija egreso y costos finales; el vehículo vuelve a servicio si no tiene otra orden abierta. */
@@ -89,16 +81,8 @@ export async function cancelarOrden(ordenId: string, formData: FormData) {
 }
 
 export async function anularOrden(ordenId: string, formData: FormData) {
-  await exigirRol(...ESCRIBEN);
-  const ruta = `/mantenimiento/${ordenId}`;
-  const m = motivo.safeParse(formData.get("motivo"));
-  if (!m.success) fallar(ruta, primerError(m.error));
-  const supabase = await createClient();
-  const { data, error } = await supabase.from("ordenes_mantenimiento").update({ motivo_anulacion: m.data }).eq("id", ordenId).select("id");
-  if (error) fallar(ruta, mensajeDeError(error));
-  if (!data?.length) fallar(ruta, "No se pudo anular.");
-  revalidatePath("/mantenimiento");
-  exito("/mantenimiento", "Orden anulada (su lectura de odómetro también)");
+  return anularRegistro({ tabla: "ordenes_mantenimiento", id: ordenId, roles: [...ESCRIBEN], formData,
+    ruta: `/mantenimiento/${ordenId}`, destino: "/mantenimiento", ok: "Orden anulada (su lectura de odómetro también)" });
 }
 
 export async function crearPlan(formData: FormData) {
@@ -113,14 +97,7 @@ export async function crearPlan(formData: FormData) {
 }
 
 export async function anularPlan(planId: string, formData: FormData) {
-  await exigirRol(...ESCRIBEN);
-  const m = motivo.safeParse(formData.get("motivo"));
-  if (!m.success) fallar("/mantenimiento/planes", primerError(m.error));
-  const supabase = await createClient();
-  const { data, error } = await supabase.from("planes_mantenimiento").update({ motivo_anulacion: m.data }).eq("id", planId).select("id");
-  if (error) fallar("/mantenimiento/planes", mensajeDeError(error));
-  if (!data?.length) fallar("/mantenimiento/planes", "No se pudo anular el plan.");
-  revalidatePath("/mantenimiento/planes");
-  exito("/mantenimiento/planes", "Plan anulado");
+  return anularRegistro({ tabla: "planes_mantenimiento", id: planId, roles: [...ESCRIBEN], formData,
+    ruta: "/mantenimiento/planes", ok: "Plan anulado", sinEfecto: "No se pudo anular el plan." });
 }
 

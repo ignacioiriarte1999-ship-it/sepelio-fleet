@@ -1,9 +1,9 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { exito, fallar, mensajeDeError, primerError } from "@/lib/acciones";
+import { anularRegistro } from "@/lib/anular";
 import { exigirRol } from "@/lib/sesion";
 import { createClient } from "@/lib/supabase/server";
-import { motivoSchema } from "@/modules/vehiculos/schemas";
 import { proveedorSchema } from "./schemas";
 
 export async function crearProveedor(formData: FormData) {
@@ -31,14 +31,6 @@ export async function actualizarProveedor(id: string, formData: FormData) {
 }
 
 export async function anularProveedor(id: string, formData: FormData) {
-  await exigirRol("admin", "operador");
-  const ruta = `/proveedores/${id}`;
-  const p = motivoSchema.safeParse(Object.fromEntries(formData));
-  if (!p.success) fallar(ruta, primerError(p.error));
-  const supabase = await createClient();
-  const { data, error } = await supabase.from("proveedores").update({ motivo_anulacion: p.data.motivo }).eq("id", id).select("id");
-  if (error) fallar(ruta, mensajeDeError(error));
-  if (!data?.length) fallar(ruta, "No se pudo anular.");
-  revalidatePath("/proveedores");
-  exito("/proveedores", "Proveedor anulado");
+  return anularRegistro({ tabla: "proveedores", id, roles: ["admin", "operador"], formData,
+    ruta: `/proveedores/${id}`, destino: "/proveedores", ok: "Proveedor anulado" });
 }

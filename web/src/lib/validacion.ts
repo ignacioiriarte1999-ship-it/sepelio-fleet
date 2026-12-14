@@ -56,6 +56,15 @@ export const idOpc = z.string().trim().nullish().transform((v) => (v ? v : null)
 export const checkbox = z.string().nullish().transform((v) => v === "on");
 
 /**
+ * Motivo de una anulación o de una corrección. La base exige lo mismo (mínimo 5 caracteres),
+ * así que esto solo adelanta el mensaje: la autoridad sigue siendo el trigger.
+ */
+const EXPLICAR = "Indicá un motivo (mínimo 5 caracteres)";
+export const motivo = z.string(EXPLICAR).trim().min(5, EXPLICAR).max(300, "El motivo no puede superar los 300 caracteres");
+/** Para formularios que se validan enteros con `Object.fromEntries(formData)`. */
+export const motivoSchema = z.object({ motivo });
+
+/**
  * Números de formularios. OJO: z.coerce.number() convierte "" en 0 y dejaría pasar un campo vacío;
  * por eso se exige texto no vacío antes de convertir.
  */

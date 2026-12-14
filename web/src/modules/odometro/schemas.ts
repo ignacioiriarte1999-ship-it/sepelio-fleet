@@ -10,4 +10,3 @@ export const lecturaSchema = z.object({
     return iso;
   }),
 });
-export const motivoSchema = z.object({ motivo: z.string().trim().min(5, "Indicá un motivo (mínimo 5 caracteres)").max(300) });

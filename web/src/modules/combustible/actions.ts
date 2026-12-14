@@ -1,20 +1,14 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { exito, fallar, mensajeDeError, primerError } from "@/lib/acciones";
+import { exito, fallar, mensajeDeError } from "@/lib/acciones";
+import { anularRegistro } from "@/lib/anular";
 import { exigirRol } from "@/lib/sesion";
 import { createClient } from "@/lib/supabase/server";
-import { motivoSchema } from "./schemas";
+
 
 export async function anularCarga(id: string, formData: FormData) {
-  await exigirRol("admin", "operador");
-  const p = motivoSchema.safeParse(Object.fromEntries(formData));
-  if (!p.success) fallar("/combustible", primerError(p.error));
-  const supabase = await createClient();
-  const { data, error } = await supabase.from("cargas_combustible").update({ motivo_anulacion: p.data.motivo }).eq("id", id).select("id");
-  if (error) fallar("/combustible", mensajeDeError(error));
-  if (!data?.length) fallar("/combustible", "No se pudo anular la carga.");
-  revalidatePath("/combustible");
-  exito("/combustible", "Carga anulada (su lectura de odómetro también)");
+  return anularRegistro({ tabla: "cargas_combustible", id, roles: ["admin", "operador"], formData,
+    ruta: "/combustible", ok: "Carga anulada (su lectura de odómetro también)", sinEfecto: "No se pudo anular la carga." });
 }
 
 /** La carga marcada «revisar» está bien: se quita la marca (y la de su lectura de km). Lo controla la base. */

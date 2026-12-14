@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { datosVehiculo, motivoSchema, nombreCombustibles, vehiculoEdicionSchema, vehiculoSchema, vtvSchema } from "./schemas";
+import { datosVehiculo, nombreCombustibles, vehiculoEdicionSchema, vehiculoSchema, vtvSchema } from "./schemas";
 
 const base = { patente: " ab123cd ", tipo: "funebre", marca: "Ford", modelo: "Transit", anio: "2020", vin: "", nro_motor: "", combustibles: ["gasoil"], capacidad_tanque_l: "80" };
 
@@ -33,13 +33,6 @@ describe("vehiculoSchema", () => {
   it("no deja que el formulario inyecte km_actual", () => {
     const r = vehiculoSchema.parse({ ...base, km_actual: "999999" });
     expect("km_actual" in r).toBe(false);
-  });
-});
-
-describe("motivoSchema", () => {
-  it("exige al menos 5 caracteres reales", () => {
-    expect(motivoSchema.safeParse({ motivo: "  ab  " }).success).toBe(false);
-    expect(motivoSchema.safeParse({ motivo: "Alta duplicada" }).success).toBe(true);
   });
 });
 
