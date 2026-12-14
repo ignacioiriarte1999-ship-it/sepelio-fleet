@@ -29,8 +29,27 @@ export interface Vencimiento {
   estado: EstadoPlan;
 }
 
-/** Cuánto antes se lo marca como «próximo». */
-export const ANTICIPACION = { km: 1000, dias: 30 };
+/**
+ * Cuánto antes se marca un plan como «próximo». Sale de las reglas de aviso que configura el admin
+ * (`recordatorio_reglas`), para que la pantalla diga lo mismo que va a avisar el sistema.
+ * `null` = ninguna regla avisa por ese lado, así que por ahí nunca es «próximo».
+ */
+export interface Anticipacion { km: number | null; dias: number | null }
+
+/** Una regla de aviso, tal como la guarda la base. */
+export interface ReglaAviso { base: string; anticipaciones_dias: number[] | null; anticipacion_km: number | null }
+
+const mayor = (ns: number[]) => (ns.length ? Math.max(...ns) : null);
+
+/** El aviso más temprano entre las reglas activas de planes de mantenimiento. */
+export function anticipacionDeReglas(reglas: ReglaAviso[]): Anticipacion {
+  const porFecha = reglas.filter((r) => r.base === "fecha" || r.base === "ambos");
+  const porKm = reglas.filter((r) => r.base === "km" || r.base === "ambos");
+  return {
+    dias: mayor(porFecha.flatMap((r) => r.anticipaciones_dias ?? [])),
+    km: mayor(porKm.flatMap((r) => (r.anticipacion_km != null ? [r.anticipacion_km] : []))),
+  };
+}
 
 const DIA = 86_400_000;
 const aFecha = (f: string) => Date.parse(`${f}T00:00:00Z`);
@@ -42,14 +61,15 @@ export function diasEntre(desde: string, hasta: string): number {
   return Math.round((aFecha(hasta) - aFecha(desde)) / DIA);
 }
 
-export function calcularVencimiento(plan: Intervalos, h: Historial, hoy: string): Vencimiento {
+export function calcularVencimiento(plan: Intervalos, h: Historial, hoy: string, ant: Anticipacion): Vencimiento {
   const fecha = plan.intervalo_dias != null ? sumarDias(h.ultFecha ?? h.fechaAlta, plan.intervalo_dias) : null;
   const km = plan.intervalo_km != null ? (h.ultFecha != null ? h.ultKm ?? 0 : h.kmInicial ?? 0) + plan.intervalo_km : null;
   const faltanDias = fecha != null ? diasEntre(hoy, fecha) : null;
   const faltanKm = km != null ? km - h.kmActual : null;
+  // Vencido es un hecho del plan; «próximo» es «el sistema está por avisarlo», así que depende de las reglas.
   const estado: EstadoPlan =
     (faltanDias != null && faltanDias < 0) || (faltanKm != null && faltanKm <= 0) ? "vencido"
-    : (faltanDias != null && faltanDias <= ANTICIPACION.dias) || (faltanKm != null && faltanKm <= ANTICIPACION.km) ? "proximo"
+    : (ant.dias != null && faltanDias != null && faltanDias <= ant.dias) || (ant.km != null && faltanKm != null && faltanKm <= ant.km) ? "proximo"
     : "al_dia";
   return { fecha, km, faltanDias, faltanKm, estado };
 }

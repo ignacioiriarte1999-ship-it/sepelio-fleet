@@ -4,7 +4,7 @@ import { hoyAR } from "@/lib/fechas";
 import { exigirRol } from "@/lib/sesion";
 import { createClient } from "@/lib/supabase/server";
 import type { TipoVehiculo } from "@/types/database";
-import { calcularVencimiento, porUrgencia, type Vencimiento } from "./vencimiento";
+import { anticipacionDeReglas, calcularVencimiento, porUrgencia, type ReglaAviso, type Vencimiento } from "./vencimiento";
 
 export interface PlanDelVehiculo {
   id: string; tarea: string; propio: boolean;
@@ -40,7 +40,7 @@ export async function contextoVehiculo(vehiculoId: string): Promise<ContextoVehi
     .eq("id", vehiculoId).is("anulado_at", null).maybeSingle();
   if (!v) return null;
 
-  const [planesR, ordenesR, primeraR] = await Promise.all([
+  const [planesR, ordenesR, primeraR, reglasR] = await Promise.all([
     supabase.from("planes_mantenimiento").select("id,vehiculo_id,tarea,intervalo_km,intervalo_dias")
       .eq("activo", true).is("anulado_at", null)
       .or(`vehiculo_id.eq.${v.id},and(vehiculo_id.is.null,tipo_vehiculo.eq.${v.tipo})`).order("tarea"),
@@ -49,10 +49,14 @@ export async function contextoVehiculo(vehiculoId: string): Promise<ContextoVehi
       .order("fecha_ingreso", { ascending: false }).order("creado_at", { ascending: false }).limit(300),
     supabase.from("lecturas_odometro").select("km").eq("vehiculo_id", v.id).is("anulado_at", null)
       .order("km", { ascending: true }).limit(1).maybeSingle(),
+    // Con qué anticipación avisa hoy el sistema: lo decide el admin en /configuracion/recordatorios.
+    supabase.from("recordatorio_reglas").select("base,anticipaciones_dias,anticipacion_km")
+      .eq("tipo_objeto", "plan_mantenimiento").eq("activa", true).is("anulado_at", null),
   ]);
   const ordenes = (ordenesR.data ?? []) as unknown as OrdenFila[];
   const planes = (planesR.data ?? []) as { id: string; vehiculo_id: string | null; tarea: string; intervalo_km: number | null; intervalo_dias: number | null }[];
   const kmInicial = (primeraR.data as { km: number } | null)?.km ?? null;
+  const anticipacion = anticipacionDeReglas((reglasR.data ?? []) as ReglaAviso[]);
 
   // Último service cerrado de cada plan (por fecha de egreso, como el motor de recordatorios).
   const cerradas = ordenes.filter((o) => o.estado === "cerrada" && o.plan_id && o.fecha_egreso)
@@ -66,7 +70,7 @@ export async function contextoVehiculo(vehiculoId: string): Promise<ContextoVehi
         .lte("fecha_hora", finDeDia(ult.fecha_egreso!)).order("km", { ascending: false }).limit(1).maybeSingle();
       ultKm = (data as { km: number } | null)?.km ?? 0;
     }
-    const venc = calcularVencimiento(p, { ultFecha: ult?.fecha_egreso ?? null, ultKm, fechaAlta: v.fecha_alta, kmInicial, kmActual: v.km_actual }, hoy);
+    const venc = calcularVencimiento(p, { ultFecha: ult?.fecha_egreso ?? null, ultKm, fechaAlta: v.fecha_alta, kmInicial, kmActual: v.km_actual }, hoy, anticipacion);
     return { id: p.id, tarea: p.tarea, propio: p.vehiculo_id === v.id, intervalo_km: p.intervalo_km, intervalo_dias: p.intervalo_dias,
       ultimo: ult ? { fecha: ult.fecha_egreso!, km: ultKm } : null, venc };
   }));
