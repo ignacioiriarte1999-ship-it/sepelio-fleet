@@ -18,7 +18,8 @@ Navegador/PWA ──▶ Next.js (Server Components, Server Actions, Route Handle
 | `app/` | Rutas. Hoy: `/login`, `/` (verificación), `/api/health`, `manifest` PWA |
 | `modules/<funcionalidad>/` | Un módulo por dominio: `schemas.ts` → `queries.ts` → `actions.ts` (+ `components/`). Lo que comparten dos módulos va a `lib/`, no se importa de uno a otro |
 | `lib/env.ts` | Validación Zod de variables; separa públicas de secretas |
-| `lib/supabase/` | `client.ts` (navegador), `server.ts` (sesión + `createServiceClient`), `middleware.ts` |
+| `lib/supabase/` | `client.ts` (navegador), `server.ts` (sesión + `createServiceClient`), `middleware.ts`. Los tres clientes van tipados con `Database`, así que un nombre de tabla o de columna equivocado no compila |
+| `lib/lectura.ts` | `filas()` y `fila()`: toda lectura pasa por acá. Separan «no hay nada» de «no se pudo averiguar» (ver más abajo) |
 | `proxy.ts` (middleware en Next 16) | Refresca sesión y exige login salvo rutas públicas |
 | `types/database.generado.ts` | Tipos de la base, generados desde las migraciones por `./scripts/generar-tipos.sh`. No se edita |
 | `types/database.ts` | Nombres cómodos derivados de los generados (`Vehiculo`, `RolUsuario`, …). Sin tipos de tabla escritos a mano |
@@ -68,6 +69,7 @@ con un criterio por servicio. No hay que migrar datos existentes.
 ## Etapa 2 — maestros de flota
 - **Patrón de módulo:** `schemas.ts` (Zod) → `queries.ts` (lecturas con la sesión del usuario) → `actions.ts` (Server Actions: `exigirRol` → validar → escribir → redirigir con `?ok=`/`?error=`) → páginas finas en `app/(app)/…`.
 - **Doble barrera:** la app oculta/rechaza por rol (`lib/permisos.ts`), pero la autoridad es RLS: una acción sin permiso devuelve 0 filas y la app lo informa.
+- **Vacío no es falla** (`lib/lectura.ts`): las lecturas pasan por `filas()` o `fila()`. Sin resultados devuelven `[]` o `null` —puede no haber registros, o RLS no dejar ver ninguno, y eso es una respuesta válida—, pero si la consulta trae `error` cortan con `ErrorDeLectura`: la pantalla de error avisa y el registro del servidor dice qué se quiso leer y por qué no se pudo. Antes el error se descartaba y una consulta rota se veía igual que una tabla vacía. Única excepción, explicada donde está: el último ingreso de la lista de usuarios, que decora la lista sin cambiar si es correcta, se registra y se sigue.
 - **Vehículos:** alta/edición, estados `activo`/`fuera de servicio` (taller lo gestiona mantenimiento), baja irreversible con confirmación, anulación con motivo. `km_actual` es de solo lectura (lo mueve el libro de odómetro).
 - **Choferes:** datos operativos + licencia; datos personales en tabla aparte (admin escribe, admin/gerente leen); vínculo con usuario solo admin (trigger 0011).
 - **Documentos:** subida con validación de firma real del archivo (no del nombre/Content-Type), 10 MB, ruta generada por el servidor (`vehiculos|choferes/<id>/<uuid>.<ext>`), SHA-256 registrado, renovación automática (el vigente anterior pasa al historial), descarga por URL firmada de 60 s con la sesión del usuario.
