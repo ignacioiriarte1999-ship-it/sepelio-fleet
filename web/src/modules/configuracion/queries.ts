@@ -1,3 +1,4 @@
+import { filas } from "@/lib/lectura";
 import { createClient } from "@/lib/supabase/server";
 
 /**
@@ -6,6 +7,6 @@ import { createClient } from "@/lib/supabase/server";
  */
 export async function estadoDePeriodos(): Promise<Map<string, "abierto" | "cerrado">> {
   const supabase = await createClient();
-  const { data } = await supabase.from("periodos_contables").select("periodo,estado");
-  return new Map((data ?? []).map((r: { periodo: string; estado: string }) => [r.periodo, r.estado as "abierto" | "cerrado"]));
+  const data = filas(await supabase.from("periodos_contables").select("periodo,estado"), "los períodos contables");
+  return new Map(data.map((r: { periodo: string; estado: string }) => [r.periodo, r.estado as "abierto" | "cerrado"]));
 }

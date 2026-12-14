@@ -1,3 +1,4 @@
+import { fila, filas } from "@/lib/lectura";
 import { createClient } from "@/lib/supabase/server";
 import type { EstadoAsignacion } from "@/types/database";
 
@@ -14,12 +15,10 @@ export async function listarAsignaciones(estado?: EstadoAsignacion, limite = 100
   const supabase = await createClient();
   let q = supabase.from("asignaciones").select(COLS).is("anulado_at", null).order("inicio", { ascending: false }).limit(limite);
   if (estado) q = q.eq("estado", estado);
-  const { data } = await q;
-  return data ?? [];
+  return filas(await q, "las asignaciones");
 }
 
 export async function obtenerAsignacion(id: string): Promise<AsignacionFila | null> {
   const supabase = await createClient();
-  const { data } = await supabase.from("asignaciones").select(COLS).eq("id", id).is("anulado_at", null).maybeSingle();
-  return data;
+  return fila(await supabase.from("asignaciones").select(COLS).eq("id", id).is("anulado_at", null).maybeSingle(), "la asignación");
 }

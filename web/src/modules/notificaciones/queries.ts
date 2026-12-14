@@ -1,12 +1,13 @@
+import { fila, filas } from "@/lib/lectura";
 import { createClient } from "@/lib/supabase/server";
 
 export interface NotificacionFila { id: string; titulo: string; cuerpo: string | null; link: string | null; leida_at: string | null; creado_at: string; urgente: boolean; tipo: string }
 
 export async function listarNotificaciones(limite = 200): Promise<NotificacionFila[]> {
   const supabase = await createClient();
-  const { data } = await supabase.from("notificaciones").select("id,titulo,cuerpo,link,leida_at,creado_at,urgente,tipo").is("anulado_at", null)
-    .order("creado_at", { ascending: false }).limit(limite);
-  return (data ?? []) as NotificacionFila[];
+  const data = filas(await supabase.from("notificaciones").select("id,titulo,cuerpo,link,leida_at,creado_at,urgente,tipo").is("anulado_at", null)
+    .order("creado_at", { ascending: false }).limit(limite), "las notificaciones");
+  return data as NotificacionFila[];
 }
 
 export async function contarNoLeidas(): Promise<number> {
@@ -17,7 +18,7 @@ export async function contarNoLeidas(): Promise<number> {
 
 export async function emailHabilitado(usuarioId: string): Promise<boolean> {
   const supabase = await createClient();
-  const { data } = await supabase.from("preferencias_notificacion").select("habilitado").eq("usuario_id", usuarioId).eq("canal", "email").eq("tipo", "*").is("anulado_at", null).maybeSingle();
+  const data = fila(await supabase.from("preferencias_notificacion").select("habilitado").eq("usuario_id", usuarioId).eq("canal", "email").eq("tipo", "*").is("anulado_at", null).maybeSingle(), "la preferencia de correo");
   return (data as { habilitado: boolean } | null)?.habilitado ?? true;
 }
 
@@ -27,8 +28,7 @@ export interface ReglaFila {
 }
 export async function listarReglas(): Promise<ReglaFila[]> {
   const supabase = await createClient();
-  const { data } = await supabase.from("recordatorio_reglas").select("id,nombre,tipo_objeto,base,anticipaciones_dias,anticipacion_km,roles_destino,canales,activa").is("anulado_at", null).order("nombre");
-  return (data ?? []) as ReglaFila[];
+  return filas(await supabase.from("recordatorio_reglas").select("id,nombre,tipo_objeto,base,anticipaciones_dias,anticipacion_km,roles_destino,canales,activa").is("anulado_at", null).order("nombre"), "las reglas de aviso") as ReglaFila[];
 }
 
 export interface EstadoWhatsApp { telefono: string | null; activo: boolean; consentimiento_at: string | null }
@@ -45,6 +45,5 @@ export async function estadoWhatsApp(usuarioId: string): Promise<EstadoWhatsApp>
 /** Interruptor del canal WhatsApp (tabla configuracion). Apagado por defecto: la pantalla no lo ofrece. */
 export async function whatsappHabilitado(): Promise<boolean> {
   const supabase = await createClient();
-  const { data } = await supabase.rpc("whatsapp_habilitado");
-  return data === true;
+  return fila(await supabase.rpc("whatsapp_habilitado"), "si WhatsApp está habilitado") === true;
 }

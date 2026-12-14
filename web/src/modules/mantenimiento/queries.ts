@@ -1,3 +1,4 @@
+import { fila, filas } from "@/lib/lectura";
 import { createClient } from "@/lib/supabase/server";
 
 export interface OrdenFila {
@@ -10,26 +11,23 @@ const COLS = "id,vehiculo_id,tipo,estado,fecha_ingreso,fecha_egreso,km,descripci
 
 export async function listarOrdenes(limite = 100): Promise<OrdenFila[]> {
   const supabase = await createClient();
-  const { data } = await supabase.from("ordenes_mantenimiento").select(COLS).is("anulado_at", null)
-    .order("fecha_ingreso", { ascending: false }).limit(limite);
+  const data = filas(await supabase.from("ordenes_mantenimiento").select(COLS).is("anulado_at", null)
+    .order("fecha_ingreso", { ascending: false }).limit(limite), "las órdenes de mantenimiento");
   // `total` se calcula como costo_mano_obra + costo_repuestos, ambas `not null`: nunca viene null,
   // pero la columna no está declarada `not null` y el generador no lo puede deducir.
-  return (data ?? []) as OrdenFila[];
+  return data as OrdenFila[];
 }
 export async function obtenerOrden(id: string): Promise<OrdenFila | null> {
   const supabase = await createClient();
-  const { data } = await supabase.from("ordenes_mantenimiento").select(COLS).eq("id", id).is("anulado_at", null).maybeSingle();
-  return data as OrdenFila | null; // ídem `total`: calculada sobre columnas `not null`.
+  return fila(await supabase.from("ordenes_mantenimiento").select(COLS).eq("id", id).is("anulado_at", null).maybeSingle(), "la orden de mantenimiento") as OrdenFila | null; // ídem `total`: calculada sobre columnas `not null`.
 }
 export interface ItemFila { id: string; concepto: string; cantidad: number; precio_unitario: number; subtotal: number }
 export async function listarItems(ordenId: string): Promise<ItemFila[]> {
   const supabase = await createClient();
-  const { data } = await supabase.from("orden_items").select("id,concepto,cantidad,precio_unitario,subtotal").eq("orden_id", ordenId).is("anulado_at", null).order("creado_at");
-  return (data ?? []) as ItemFila[];
+  return filas(await supabase.from("orden_items").select("id,concepto,cantidad,precio_unitario,subtotal").eq("orden_id", ordenId).is("anulado_at", null).order("creado_at"), "los ítems de la orden") as ItemFila[];
 }
 export interface PlanFila { id: string; vehiculo_id: string | null; tipo_vehiculo: string | null; tarea: string; intervalo_km: number | null; intervalo_dias: number | null; activo: boolean; vehiculos: { patente: string } | null }
 export async function listarPlanes(): Promise<PlanFila[]> {
   const supabase = await createClient();
-  const { data } = await supabase.from("planes_mantenimiento").select("id,vehiculo_id,tipo_vehiculo,tarea,intervalo_km,intervalo_dias,activo,vehiculos(patente)").is("anulado_at", null).order("tarea");
-  return data ?? [];
+  return filas(await supabase.from("planes_mantenimiento").select("id,vehiculo_id,tipo_vehiculo,tarea,intervalo_km,intervalo_dias,activo,vehiculos(patente)").is("anulado_at", null).order("tarea"), "los planes de mantenimiento");
 }

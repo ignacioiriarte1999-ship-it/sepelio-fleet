@@ -1,3 +1,4 @@
+import { fila, filas } from "@/lib/lectura";
 import { createClient } from "@/lib/supabase/server";
 import type { EstadoNovedad } from "@/types/database";
 
@@ -13,16 +14,13 @@ export async function listarNovedades(estado?: EstadoNovedad, limite = 100): Pro
   const supabase = await createClient();
   let q = supabase.from("novedades").select(COLS).is("anulado_at", null).order("fecha_hora", { ascending: false }).limit(limite);
   if (estado) q = q.eq("estado", estado);
-  const { data } = await q;
-  return data ?? [];
+  return filas(await q, "las novedades");
 }
 export async function obtenerNovedad(id: string): Promise<NovedadFila | null> {
   const supabase = await createClient();
-  const { data } = await supabase.from("novedades").select(COLS).eq("id", id).is("anulado_at", null).maybeSingle();
-  return data;
+  return fila(await supabase.from("novedades").select(COLS).eq("id", id).is("anulado_at", null).maybeSingle(), "la novedad");
 }
 export async function historialNovedad(id: string) {
   const supabase = await createClient();
-  const { data } = await supabase.from("novedad_historial").select("id,estado_anterior,estado_nuevo,creado_at").eq("novedad_id", id).is("anulado_at", null).order("creado_at");
-  return data ?? [];
+  return filas(await supabase.from("novedad_historial").select("id,estado_anterior,estado_nuevo,creado_at").eq("novedad_id", id).is("anulado_at", null).order("creado_at"), "el historial de la novedad");
 }

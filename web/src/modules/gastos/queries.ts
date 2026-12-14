@@ -1,3 +1,4 @@
+import { fila, filas } from "@/lib/lectura";
 import { createClient } from "@/lib/supabase/server";
 import type { EstadoAprobacion, TipoGasto } from "@/types/database";
 
@@ -13,13 +14,11 @@ export async function listarGastos(filtro?: { estado?: EstadoAprobacion; tipo?: 
   let q = supabase.from("gastos").select(COLS).is("anulado_at", null).order("fecha", { ascending: false }).limit(limite);
   if (filtro?.estado) q = q.eq("estado_aprobacion", filtro.estado);
   if (filtro?.tipo) q = q.eq("tipo_gasto", filtro.tipo);
-  const { data } = await q;
-  return data ?? [];
+  return filas(await q, "los gastos");
 }
 export async function obtenerGasto(id: string): Promise<GastoFila | null> {
   const supabase = await createClient();
-  const { data } = await supabase.from("gastos").select(COLS).eq("id", id).is("anulado_at", null).maybeSingle();
-  return data;
+  return fila(await supabase.from("gastos").select(COLS).eq("id", id).is("anulado_at", null).maybeSingle(), "el gasto");
 }
 export interface DistribucionFila {
   id: string; criterio: string; periodo_desde: string; periodo_hasta: string; confirmada_at: string | null;
@@ -28,15 +27,15 @@ export interface DistribucionFila {
 }
 export async function obtenerDistribucion(gastoId: string): Promise<DistribucionFila | null> {
   const supabase = await createClient();
-  const { data } = await supabase.from("distribuciones_costo")
+  const r = await supabase.from("distribuciones_costo")
     .select("id,criterio,destino,periodo_desde,periodo_hasta,confirmada_at,distribucion_costo_items(importe,porcentaje,vehiculo_id,servicio_id,anulado_at,vehiculos(patente),servicios_funebres(numero))")
     .eq("gasto_id", gastoId).is("anulado_at", null).maybeSingle();
+  const data = fila(r, "la distribución del gasto");
   // `destino` es texto con `check (destino in ('vehiculos', 'servicios'))`: el generador solo lee enums,
   // así que acá el tipo de la aplicación es más preciso que el suyo.
   return data as DistribucionFila | null;
 }
 export async function listarCategorias() {
   const supabase = await createClient();
-  const { data } = await supabase.from("categorias_gasto").select("id,nombre,tipo_default").eq("activo", true).is("anulado_at", null).order("nombre");
-  return data ?? [];
+  return filas(await supabase.from("categorias_gasto").select("id,nombre,tipo_default").eq("activo", true).is("anulado_at", null).order("nombre"), "las categorías de gasto");
 }

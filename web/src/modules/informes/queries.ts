@@ -1,3 +1,4 @@
+import { fila, filas } from "@/lib/lectura";
 import { createClient } from "@/lib/supabase/server";
 import type { FilaFlota, FilaServicio } from "@/lib/kpi";
 
@@ -27,7 +28,7 @@ export interface ResumenOperativo {
 }
 export async function resumenOperativo(): Promise<ResumenOperativo | null> {
   const supabase = await createClient();
-  const { data } = await supabase.rpc("resumen_operativo");
+  const data = fila(await supabase.rpc("resumen_operativo"), "el resumen operativo");
   const r = (Array.isArray(data) ? data[0] : data) as Record<string, number> | undefined;
   return r ? (Object.fromEntries(Object.entries(r).map(([k, v]) => [k, Number(v)])) as unknown as ResumenOperativo) : null;
 }
@@ -57,16 +58,16 @@ export async function detalleCostos(f: { desde: string; hasta: string; vehiculoI
     .gte("periodo", f.desde).lte("periodo", f.hasta).order("fecha", { ascending: true }).order("origen_id").limit(5000);
   if (f.vehiculoId) q = q.eq("vehiculo_id", f.vehiculoId);
   if (f.tipo) q = q.eq("tipo", f.tipo);
-  const { data } = await q;
-  return ((data ?? []) as Bruto[]).map((r) => ({ fecha: String(r.fecha), vehiculo_id: String(r.vehiculo_id), tipo: String(r.tipo), categoria: String(r.categoria), descripcion: String(r.descripcion), importe: Number(r.importe), origen_id: String(r.origen_id), enlace_id: String(r.enlace_id) }));
+  const data = filas(await q, "el detalle de costos");
+  return (data as Bruto[]).map((r) => ({ fecha: String(r.fecha), vehiculo_id: String(r.vehiculo_id), tipo: String(r.tipo), categoria: String(r.categoria), descripcion: String(r.descripcion), importe: Number(r.importe), origen_id: String(r.origen_id), enlace_id: String(r.enlace_id) }));
 }
 
 export async function patentesPorId(ids: string[]): Promise<Record<string, string>> {
   const out: Record<string, string> = {};
   if (!ids.length) return out;
   const supabase = await createClient();
-  const { data } = await supabase.from("vehiculos").select("id,patente").in("id", [...new Set(ids)]);
-  for (const v of (data ?? []) as { id: string; patente: string }[]) out[v.id] = v.patente;
+  const data = filas(await supabase.from("vehiculos").select("id,patente").in("id", [...new Set(ids)]), "las patentes de los vehículos");
+  for (const v of data as { id: string; patente: string }[]) out[v.id] = v.patente;
   return out;
 }
 
