@@ -12,6 +12,8 @@ Navegador/PWA ──▶ Next.js (Server Components, Server Actions, Route Handle
                   Supabase: Postgres (tablas, RLS, triggers) · Auth · Storage privado
 ```
 
+Todo esto corre igual en la máquina de quien desarrolla, sin Supabase ni ninguna cuenta: `./scripts/local.sh iniciar` levanta un Postgres con **las migraciones reales** y una API equivalente, y carga usuarios, maestros y tres meses de operación de muestra (`supabase/local/`). Como las reglas son las mismas, una regla de la base se prueba ahí antes de que exista un proyecto remoto. Detalle y límites en [LOCAL.md](LOCAL.md).
+
 ## Organización del código (`web/src`)
 | Carpeta | Contenido |
 |---|---|
