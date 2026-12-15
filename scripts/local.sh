@@ -31,7 +31,8 @@ crear_base() {
     || "$T/venv/bin/python" -c "import psycopg2;c=psycopg2.connect('postgresql://postgres@/postgres?host=$RUN&port=$PUERTO_PG');c.autocommit=True;c.cursor().execute('create database sepelio_local')"
   echo "Aplicando migraciones…"
   sql sepelio_local "$RUN" $PUERTO_PG "$RAIZ/supabase/local/00_base_local.sql" "$RAIZ"/supabase/migrations/*.sql \
-      "$RAIZ/supabase/local/90_auth_local.sql" "$RAIZ/supabase/local/95_semilla.sql"
+      "$RAIZ/supabase/local/90_auth_local.sql" "$RAIZ/supabase/local/95_semilla.sql" \
+      "$RAIZ/supabase/local/96_movimiento.sql"
 }
 
 case "${1:-}" in
