@@ -1,4 +1,4 @@
-import { fila, filas } from "@/lib/lectura";
+import { type Listado, fila, filas, listado } from "@/lib/lectura";
 import { createClient } from "@/lib/supabase/server";
 import type { EstadoAprobacion, TipoGasto } from "@/types/database";
 
@@ -9,12 +9,12 @@ export interface GastoFila {
 }
 const COLS = "id,tipo_gasto,fecha,importe,descripcion,nro_comprobante,estado_aprobacion,archivo_id,vehiculo_id,servicio_id,creado_por,categorias_gasto(nombre),vehiculos(patente),servicios_funebres(numero),proveedores(razon_social)";
 
-export async function listarGastos(filtro?: { estado?: EstadoAprobacion; tipo?: TipoGasto }, limite = 100): Promise<GastoFila[]> {
+export async function listarGastos(filtro?: { estado?: EstadoAprobacion; tipo?: TipoGasto }, limite = 100): Promise<Listado<GastoFila>> {
   const supabase = await createClient();
-  let q = supabase.from("gastos").select(COLS).is("anulado_at", null).order("fecha", { ascending: false }).limit(limite);
+  let q = supabase.from("gastos").select(COLS, { count: "exact" }).is("anulado_at", null).order("fecha", { ascending: false }).limit(limite);
   if (filtro?.estado) q = q.eq("estado_aprobacion", filtro.estado);
   if (filtro?.tipo) q = q.eq("tipo_gasto", filtro.tipo);
-  return filas(await q, "los gastos");
+  return listado(await q, "los gastos");
 }
 export async function obtenerGasto(id: string): Promise<GastoFila | null> {
   const supabase = await createClient();

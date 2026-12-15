@@ -1,4 +1,4 @@
-import { filas } from "@/lib/lectura";
+import { type Listado, filas, listado } from "@/lib/lectura";
 import { createClient } from "@/lib/supabase/server";
 
 export interface CargaFila {
@@ -7,10 +7,10 @@ export interface CargaFila {
   vehiculos: { patente: string } | null; choferes: { nombre: string; apellido: string } | null;
 }
 
-export async function listarCargas(limite = 100): Promise<CargaFila[]> {
+export async function listarCargas(limite = 100): Promise<Listado<CargaFila>> {
   const supabase = await createClient();
-  return filas(await supabase.from("cargas_combustible")
-    .select("id,fecha_hora,litros,importe_total,km,tanque_lleno,requiere_revision,motivo_revision,nro_comprobante,combustible,vehiculos(patente),choferes(nombre,apellido)")
+  return listado(await supabase.from("cargas_combustible")
+    .select("id,fecha_hora,litros,importe_total,km,tanque_lleno,requiere_revision,motivo_revision,nro_comprobante,combustible,vehiculos(patente),choferes(nombre,apellido)", { count: "exact" })
     .is("anulado_at", null).order("fecha_hora", { ascending: false }).limit(limite), "las cargas de combustible");
 }
 

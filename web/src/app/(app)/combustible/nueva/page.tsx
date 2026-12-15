@@ -16,7 +16,7 @@ export default async function NuevaCarga() {
   const perfil = await exigirRol(...CARGA_COMBUSTIBLE);
   const esChofer = perfil.rol === "chofer";
   // El chofer solo puede cargar en el vehículo de una asignación EN CURSO (lo exige la base): no se le ofrece otro.
-  const asignadas = await listarAsignaciones("en_curso");
+  const asignadas = (await listarAsignaciones("en_curso")).filas;
   const enCurso = esChofer ? new Set(asignadas.map((a) => a.vehiculo_id)) : null;
   const vehiculos = (await listarVehiculos()).filter((v) => v.estado !== "baja" && (!enCurso || enCurso.has(v.id)));
   // Ayudas del formulario: último km de cada vehículo y chofer de su asignación en curso (se propone, se puede cambiar).

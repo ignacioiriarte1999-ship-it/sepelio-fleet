@@ -14,7 +14,7 @@ export default async function NuevaNovedad({ searchParams }: { searchParams: Pro
   const q = await searchParams;
   const esChofer = perfil.rol === "chofer";
   // El chofer ve también los vehículos de asignaciones pasadas: el de su asignación en curso va primero y queda elegido.
-  const actuales = esChofer ? new Set((await listarAsignaciones("en_curso")).map((a) => a.vehiculo_id)) : new Set<string>();
+  const actuales = esChofer ? new Set((await listarAsignaciones("en_curso")).filas.map((a) => a.vehiculo_id)) : new Set<string>();
   const vehiculos = (await listarVehiculos()).filter((v) => v.estado !== "baja")
     .sort((a, b) => Number(actuales.has(b.id)) - Number(actuales.has(a.id)));
   const choferes = esChofer ? [] : (await listarChoferes()).filter((c) => c.estado === "activo");

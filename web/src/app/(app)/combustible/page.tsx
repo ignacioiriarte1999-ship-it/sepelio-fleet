@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 export default async function CombustiblePage({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; q?: string; revision?: string }> }) {
   const perfil = await exigirRol("admin", "gerente", "operador", "chofer");
   const q = await searchParams;
-  const todas = await listarCargas();
+  const { filas: todas, total } = await listarCargas();
   const fq = texto(q.q);
   const revision = texto(q.revision) === "1";
   const cargas = filtrarCargas(todas, { q: fq, revision });
@@ -24,7 +24,7 @@ export default async function CombustiblePage({ searchParams }: { searchParams: 
     <>
       <Titulo accion={puedeCargar ? <Link href="/combustible/nueva" className={enlacePrincipal}>Registrar carga</Link> : null}>Combustible</Titulo>
       <div className="mb-3"><Aviso ok={q.ok} error={q.error} /></div>
-      <Filtros ruta="/combustible" q={fq} buscar="Buscar por patente, chofer o comprobante" total={todas.length} mostrados={cargas.length}
+      <Filtros ruta="/combustible" q={fq} buscar="Buscar por patente, chofer o comprobante" total={total} cargadas={todas.length} mostrados={cargas.length}
         casilla={{ nombre: "revision", label: "Solo a revisar", marcada: revision }} />
       <div className="overflow-x-auto">
         <table className="tarjetas tarjetas-t2 w-full text-left text-sm">

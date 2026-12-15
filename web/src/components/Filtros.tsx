@@ -2,11 +2,19 @@ import Link from "next/link";
 
 export interface SelectorFiltro { nombre: string; label: string; opciones: [string, string][]; valor: string }
 
-/** Barra de filtros de un listado. Es un formulario GET: funciona sin JavaScript y deja el filtro en la URL. */
-export function Filtros({ ruta, q, buscar, selectores = [], casilla, total, mostrados }: {
-  ruta: string; q: string; buscar: string; selectores?: SelectorFiltro[]; casilla?: { nombre: string; label: string; marcada: boolean }; total: number; mostrados: number;
+/**
+ * Barra de filtros de un listado. Es un formulario GET: funciona sin JavaScript y deja el filtro en la URL.
+ *
+ * `total` es cuántas hay en la base; `cargadas`, cuántas llegaron (la consulta tiene un límite); y
+ * `mostrados`, cuántas de esas pasan el filtro. Son tres números distintos y hay que decir la verdad
+ * sobre los tres: cuando el límite recorta, el buscador solo alcanza a lo que llegó, y quien mira
+ * tiene que saberlo antes de concluir que algo no está.
+ */
+export function Filtros({ ruta, q, buscar, selectores = [], casilla, total, cargadas, mostrados }: {
+  ruta: string; q: string; buscar: string; selectores?: SelectorFiltro[]; casilla?: { nombre: string; label: string; marcada: boolean }; total: number; cargadas: number; mostrados: number;
 }) {
   const activo = q !== "" || selectores.some((s) => s.valor !== "") || casilla?.marcada === true;
+  const recortado = cargadas < total;
   return (
     <form method="get" action={ruta} role="search" className="mb-4 space-y-2">
       <div className="flex flex-wrap items-end gap-2">
@@ -29,7 +37,9 @@ export function Filtros({ ruta, q, buscar, selectores = [], casilla, total, most
         {activo && <Link href={ruta} className="inline-flex min-h-11 items-center px-1 text-sm md:min-h-9">Limpiar</Link>}
       </div>
       <p className="text-xs text-[var(--tinta-2)]" aria-live="polite">
-        {mostrados === total ? `${total} en total` : `${mostrados} de ${total}`}
+        {recortado
+          ? `${mostrados} de ${total}: se muestran las ${cargadas} más recientes${activo ? ", y la búsqueda solo alcanza a esas" : ""}`
+          : mostrados === total ? `${total} en total` : `${mostrados} de ${total}`}
       </p>
     </form>
   );

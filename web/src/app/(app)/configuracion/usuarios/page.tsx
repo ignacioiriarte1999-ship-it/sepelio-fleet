@@ -20,7 +20,7 @@ export default async function UsuariosPage({ searchParams }: { searchParams: Pro
     <>
       <Titulo accion={<Link href="/configuracion/usuarios/nuevo" className={enlacePrincipal}>Nuevo usuario</Link>}>Usuarios</Titulo>
       <div className="mb-3"><Aviso ok={q.ok} error={q.error} /></div>
-      <Filtros ruta="/configuracion/usuarios" q={fq} buscar="Buscar por nombre o correo" total={todos.length} mostrados={usuarios.length}
+      <Filtros ruta="/configuracion/usuarios" q={fq} buscar="Buscar por nombre o correo" total={todos.length} cargadas={todos.length} mostrados={usuarios.length}
         selectores={[
           { nombre: "rol", label: "Rol", valor: frol, opciones: ROLES.map(([v, n]) => [v, n]) },
           { nombre: "estado", label: "Estado", valor: festado, opciones: [["activo", "Activos"], ["inactivo", "Desactivados"]] },

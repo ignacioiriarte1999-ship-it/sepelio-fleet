@@ -40,3 +40,24 @@ export function fila<T>(r: Respuesta<T>, que: string): T | null {
   if (r.error) throw new ErrorDeLectura(`No se pudo leer ${que}`, r.error);
   return r.data;
 }
+
+/** Un listado que puede venir recortado: las filas que llegaron y cuántas hay en realidad. */
+export interface Listado<T> {
+  filas: T[];
+  /** Cuántas cumplen la consulta, contando las que el límite dejó afuera. */
+  total: number;
+}
+
+/**
+ * Las filas de un listado junto con el total verdadero. Mismo criterio que `filas`: sin resultados
+ * devuelve una lista vacía, y si la consulta falló, corta.
+ *
+ * El `limit` recorta lo que viaja, pero `count` cuenta todo lo que la consulta encontró. Sin ese
+ * número la pantalla no puede saber que está mostrando una parte, y termina afirmando «100 en
+ * total» cuando hay 749: el mismo pecado que una lista vacía que en realidad era una falla.
+ */
+export function listado<T>(r: Respuesta<T[]> & { count: number | null }, que: string): Listado<T> {
+  if (r.error) throw new ErrorDeLectura(`No se pudieron leer ${que}`, r.error);
+  const f = r.data ?? [];
+  return { filas: f, total: r.count ?? f.length };
+}

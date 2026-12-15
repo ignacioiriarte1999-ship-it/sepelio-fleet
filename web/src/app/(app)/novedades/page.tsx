@@ -13,7 +13,7 @@ export default async function NovedadesPage({ searchParams }: { searchParams: Pr
   const perfil = await exigirRol("admin", "gerente", "operador", "chofer", "consulta");
   const q = await searchParams;
   const estado = unoDe(ESTADOS_NOVEDAD, q.estado);
-  const lista = await listarNovedades(estado);
+  const { filas: lista, total } = await listarNovedades(estado);
   return (
     <>
       <Titulo accion={perfil.rol !== "gerente" && perfil.rol !== "consulta" ? <Link href="/novedades/nueva" className={enlacePrincipal}>Reportar novedad</Link> : null}>Novedades</Titulo>
@@ -22,6 +22,7 @@ export default async function NovedadesPage({ searchParams }: { searchParams: Pr
         {ESTADOS_NOVEDAD.map((e) => <Link key={e} href={`/novedades?estado=${e}`} className={`${enlace} ${estado === e ? "font-semibold" : ""}`}>{e.replace("_", " ")}</Link>)}
       </div>
       <div className="mb-3"><Aviso ok={q.ok} error={q.error} /></div>
+        {lista.length < total && <p className="mb-3 text-xs text-[var(--tinta-2)]">Se muestran las {lista.length} más recientes de {total}.</p>}
       <div className="overflow-x-auto">
         <table className="oc-1 oc-3 w-full text-left text-sm">
           <thead><tr className="border-b border-black/15 dark:border-white/20"><th className="py-2">Fecha</th><th>Vehículo</th><th>Tipo</th><th>Descripción</th><th>Severidad</th><th>Estado</th></tr></thead>

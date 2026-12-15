@@ -29,7 +29,7 @@ export default async function NotificacionesPage({ searchParams }: { searchParam
       <div className="mb-3"><Aviso ok={q.ok} error={q.error} /></div>
       <ActivarPush clavePublica={pushEnv()?.publicKey ?? null} compacto />
       {todas.length > 0 && (
-        <Filtros ruta="/notificaciones" q={fq} buscar="Buscar por patente, servicio o texto" total={todas.length} mostrados={lista.length}
+        <Filtros ruta="/notificaciones" q={fq} buscar="Buscar por patente, servicio o texto" total={todas.length} cargadas={todas.length} mostrados={lista.length}
           selectores={[{ nombre: "tipo", label: "Tipo", valor: ftipo, opciones }]}
           casilla={{ nombre: "sin_leer", label: `Solo sin leer (${sinLeer})`, marcada: fsinLeer }} />
       )}

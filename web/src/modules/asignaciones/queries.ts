@@ -1,4 +1,4 @@
-import { fila, filas } from "@/lib/lectura";
+import { type Listado, fila, listado } from "@/lib/lectura";
 import { createClient } from "@/lib/supabase/server";
 import type { EstadoAsignacion } from "@/types/database";
 
@@ -11,11 +11,11 @@ export interface AsignacionFila {
 
 const COLS = "id,vehiculo_id,chofer_id,tipo,estado,inicio,fin,km_inicio,km_fin,referencia_servicio,observaciones,servicio_id,servicios_funebres(numero),vehiculos(patente,km_actual),choferes(nombre,apellido)";
 
-export async function listarAsignaciones(estado?: EstadoAsignacion, limite = 100): Promise<AsignacionFila[]> {
+export async function listarAsignaciones(estado?: EstadoAsignacion, limite = 100): Promise<Listado<AsignacionFila>> {
   const supabase = await createClient();
-  let q = supabase.from("asignaciones").select(COLS).is("anulado_at", null).order("inicio", { ascending: false }).limit(limite);
+  let q = supabase.from("asignaciones").select(COLS, { count: "exact" }).is("anulado_at", null).order("inicio", { ascending: false }).limit(limite);
   if (estado) q = q.eq("estado", estado);
-  return filas(await q, "las asignaciones");
+  return listado(await q, "las asignaciones");
 }
 
 export async function obtenerAsignacion(id: string): Promise<AsignacionFila | null> {

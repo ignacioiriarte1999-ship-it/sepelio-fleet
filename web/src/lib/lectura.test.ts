@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ErrorDeLectura, fila, filas } from "./lectura";
+import { ErrorDeLectura, fila, filas, listado } from "./lectura";
 
 describe("filas", () => {
   it("devuelve las filas cuando la consulta salió bien", () => {
@@ -52,5 +52,33 @@ describe("ErrorDeLectura", () => {
   it("sin código, el mensaje no queda con un paréntesis vacío", () => {
     const e = new ErrorDeLectura("No se pudieron leer los gastos", { message: "falló la red" });
     expect(e.message).toBe("No se pudieron leer los gastos: falló la red");
+  });
+});
+
+describe("listado", () => {
+  it("devuelve las filas y el total que informó la base", () => {
+    const r = listado({ data: [{ id: "1" }, { id: "2" }], count: 749, error: null }, "las cargas");
+    expect(r.filas).toHaveLength(2);
+    expect(r.total).toBe(749);
+  });
+
+  it("sin resultados devuelve lista vacía y total cero", () => {
+    expect(listado({ data: [], count: 0, error: null }, "las cargas")).toEqual({ filas: [], total: 0 });
+  });
+
+  it("si la base no informó el total, cuenta las filas que llegaron", () => {
+    // Nunca debería pasar (se pide `count: exact`), pero antes de inventar un número es preferible
+    // el único que se conoce con certeza: el de las filas que están a la vista.
+    expect(listado({ data: [{ id: "1" }], count: null, error: null }, "las cargas").total).toBe(1);
+  });
+
+  it("el total puede ser mayor que las filas: eso es que el límite recortó", () => {
+    const r = listado({ data: [{ id: "1" }], count: 100, error: null }, "las cargas");
+    expect(r.total).toBeGreaterThan(r.filas.length);
+  });
+
+  it("si la consulta falló corta, aunque haya traído un total", () => {
+    expect(() => listado({ data: null, count: 5, error: { code: "42703", message: "column does not exist" } }, "las cargas"))
+      .toThrow(ErrorDeLectura);
   });
 });

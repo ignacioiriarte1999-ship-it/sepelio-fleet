@@ -1,4 +1,4 @@
-import { fila, filas } from "@/lib/lectura";
+import { type Listado, fila, filas, listado } from "@/lib/lectura";
 import { createClient } from "@/lib/supabase/server";
 
 export interface OrdenFila {
@@ -9,13 +9,13 @@ export interface OrdenFila {
 }
 const COLS = "id,vehiculo_id,tipo,estado,fecha_ingreso,fecha_egreso,km,descripcion,costo_mano_obra,costo_repuestos,total,proveedor_id,archivo_id,vehiculos(patente),proveedores(razon_social)";
 
-export async function listarOrdenes(limite = 100): Promise<OrdenFila[]> {
+export async function listarOrdenes(limite = 100): Promise<Listado<OrdenFila>> {
   const supabase = await createClient();
-  const data = filas(await supabase.from("ordenes_mantenimiento").select(COLS).is("anulado_at", null)
+  const r = listado(await supabase.from("ordenes_mantenimiento").select(COLS, { count: "exact" }).is("anulado_at", null)
     .order("fecha_ingreso", { ascending: false }).limit(limite), "las órdenes de mantenimiento");
   // `total` se calcula como costo_mano_obra + costo_repuestos, ambas `not null`: nunca viene null,
   // pero la columna no está declarada `not null` y el generador no lo puede deducir.
-  return data as OrdenFila[];
+  return { filas: r.filas as OrdenFila[], total: r.total };
 }
 export async function obtenerOrden(id: string): Promise<OrdenFila | null> {
   const supabase = await createClient();

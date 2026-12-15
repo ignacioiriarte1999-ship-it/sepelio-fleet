@@ -14,7 +14,7 @@ export default async function AsignacionesPage({ searchParams }: { searchParams:
   const perfil = await exigirRol("admin", "gerente", "operador", "chofer", "consulta");
   const q = await searchParams;
   const estado = unoDe(ESTADOS, q.estado);
-  const lista = await listarAsignaciones(estado);
+  const { filas: lista, total } = await listarAsignaciones(estado);
   return (
     <>
       <Titulo accion={puede(perfil.rol, ESCRITURA_FLOTA) ? <Link href="/asignaciones/nueva" className={enlacePrincipal}>Nueva asignación</Link> : null}>Asignaciones</Titulo>
@@ -23,6 +23,7 @@ export default async function AsignacionesPage({ searchParams }: { searchParams:
         {ESTADOS.map((e) => <Link key={e} href={`/asignaciones?estado=${e}`} className={`${enlace} ${estado === e ? "font-semibold" : ""}`}>{e.replace("_", " ")}</Link>)}
       </div>
       <div className="mb-3"><Aviso ok={q.ok} error={q.error} /></div>
+        {lista.length < total && <p className="mb-3 text-xs text-[var(--tinta-2)]">Se muestran las {lista.length} más recientes de {total}.</p>}
       <div className="overflow-x-auto">
         <table className="oc-3 oc-5 w-full text-left text-sm">
           <thead><tr className="border-b border-black/15 dark:border-white/20"><th className="py-2">Vehículo</th><th>Chofer</th><th>Tipo</th><th>Inicio</th><th>Fin</th><th>Estado</th></tr></thead>

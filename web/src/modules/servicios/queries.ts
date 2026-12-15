@@ -1,4 +1,4 @@
-import { fila, filas } from "@/lib/lectura";
+import { type Listado, fila, filas, listado } from "@/lib/lectura";
 import { createClient } from "@/lib/supabase/server";
 import type { EstadoServicio } from "@/types/database";
 
@@ -8,11 +8,11 @@ export interface ServicioFila {
 }
 const COLS = "id,numero,tipo,estado,inicio,fin,origen,destino,observaciones";
 
-export async function listarServicios(estado?: EstadoServicio, limite = 100): Promise<ServicioFila[]> {
+export async function listarServicios(estado?: EstadoServicio, limite = 100): Promise<Listado<ServicioFila>> {
   const supabase = await createClient();
-  let q = supabase.from("servicios_funebres").select(COLS).is("anulado_at", null).order("inicio", { ascending: false }).limit(limite);
+  let q = supabase.from("servicios_funebres").select(COLS, { count: "exact" }).is("anulado_at", null).order("inicio", { ascending: false }).limit(limite);
   if (estado) q = q.eq("estado", estado);
-  return filas(await q, "los servicios");
+  return listado(await q, "los servicios");
 }
 
 /** Servicios que admiten asignaciones y gastos (programados o en curso), para los selectores. */

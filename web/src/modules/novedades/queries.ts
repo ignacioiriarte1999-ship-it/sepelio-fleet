@@ -1,4 +1,4 @@
-import { fila, filas } from "@/lib/lectura";
+import { type Listado, fila, filas, listado } from "@/lib/lectura";
 import { createClient } from "@/lib/supabase/server";
 import type { EstadoNovedad } from "@/types/database";
 
@@ -10,11 +10,11 @@ export interface NovedadFila {
 }
 const COLS = "id,vehiculo_id,chofer_id,tipo,severidad,estado,fecha_hora,km,descripcion,resolucion,monto,vencimiento_pago,vehiculos(patente),choferes(nombre,apellido)";
 
-export async function listarNovedades(estado?: EstadoNovedad, limite = 100): Promise<NovedadFila[]> {
+export async function listarNovedades(estado?: EstadoNovedad, limite = 100): Promise<Listado<NovedadFila>> {
   const supabase = await createClient();
-  let q = supabase.from("novedades").select(COLS).is("anulado_at", null).order("fecha_hora", { ascending: false }).limit(limite);
+  let q = supabase.from("novedades").select(COLS, { count: "exact" }).is("anulado_at", null).order("fecha_hora", { ascending: false }).limit(limite);
   if (estado) q = q.eq("estado", estado);
-  return filas(await q, "las novedades");
+  return listado(await q, "las novedades");
 }
 export async function obtenerNovedad(id: string): Promise<NovedadFila | null> {
   const supabase = await createClient();

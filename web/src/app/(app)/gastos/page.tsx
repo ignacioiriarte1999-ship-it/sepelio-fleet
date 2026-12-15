@@ -15,13 +15,13 @@ export default async function GastosPage({ searchParams }: { searchParams: Promi
   await exigirRol("admin", "gerente", "operador");
   const q = await searchParams;
   const estado = unoDe(ESTADOS, q.estado);
-  const todos = await listarGastos({ estado });
+  const { filas: todos, total } = await listarGastos({ estado });
   const fq = texto(q.q);
   const gastos = filtrarGastos(todos, fq);
   return (
     <>
       <Titulo accion={<Link href="/gastos/nuevo" className={enlacePrincipal}>Nuevo gasto</Link>}>Gastos</Titulo>
-      <Filtros ruta="/gastos" q={fq} buscar="Buscar por descripción, categoría, patente o proveedor" total={todos.length} mostrados={gastos.length}
+      <Filtros ruta="/gastos" q={fq} buscar="Buscar por descripción, categoría, patente o proveedor" total={total} cargadas={todos.length} mostrados={gastos.length}
         selectores={[{ nombre: "estado", label: "Estado", valor: estado ?? "", opciones: ESTADOS_OPC }]} />
       <div className="mb-3"><Aviso ok={q.ok} error={q.error} /></div>
       <div className="overflow-x-auto">

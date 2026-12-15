@@ -13,7 +13,7 @@ const tono = { abierta: "aviso", en_taller: "aviso", cerrada: "ok", cancelada: "
 export default async function MantenimientoPage({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; q?: string; estado?: string; tipo?: string }> }) {
   const perfil = await exigirRol("admin", "gerente", "operador");
   const q = await searchParams;
-  const todas = await listarOrdenes();
+  const { filas: todas, total } = await listarOrdenes();
   const [fq, festado, ftipo] = [texto(q.q), texto(q.estado), texto(q.tipo)];
   const ordenes = filtrarOrdenes(todas, { q: fq, estado: festado, tipo: ftipo });
   return (
@@ -21,7 +21,7 @@ export default async function MantenimientoPage({ searchParams }: { searchParams
       <Titulo accion={<div className="flex gap-2"><Link href="/mantenimiento/planes" className={enlace}>Planes</Link>
         {puede(perfil.rol, ESCRITURA_FLOTA) && <Link href="/mantenimiento/nueva" className={enlacePrincipal}>Nueva orden</Link>}</div>}>Mantenimiento</Titulo>
       <div className="mb-3"><Aviso ok={q.ok} error={q.error} /></div>
-      <Filtros ruta="/mantenimiento" q={fq} buscar="Buscar por patente, descripción o proveedor" total={todas.length} mostrados={ordenes.length}
+      <Filtros ruta="/mantenimiento" q={fq} buscar="Buscar por patente, descripción o proveedor" total={total} cargadas={todas.length} mostrados={ordenes.length}
         selectores={[
           { nombre: "estado", label: "Estado", valor: festado, opciones: [["abierta", "Abierta"], ["en_taller", "En taller"], ["cerrada", "Cerrada"], ["cancelada", "Cancelada"]] },
           { nombre: "tipo", label: "Tipo", valor: ftipo, opciones: [["preventivo", "Preventivo"], ["correctivo", "Correctivo"]] },

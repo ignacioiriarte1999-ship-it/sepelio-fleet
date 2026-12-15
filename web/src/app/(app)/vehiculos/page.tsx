@@ -22,7 +22,7 @@ export default async function VehiculosPage({ searchParams }: { searchParams: Pr
     <>
       <Titulo accion={puede(perfil.rol, ESCRITURA_FLOTA) ? <Link href="/vehiculos/nuevo" className={enlacePrincipal}>Nuevo vehículo</Link> : null}>Vehículos</Titulo>
       <div className="mb-3"><Aviso ok={q.ok} error={q.error} /></div>
-      <Filtros ruta="/vehiculos" q={fq} buscar="Buscar por patente, marca o modelo" total={todos.length} mostrados={vehiculos.length}
+      <Filtros ruta="/vehiculos" q={fq} buscar="Buscar por patente, marca o modelo" total={todos.length} cargadas={todos.length} mostrados={vehiculos.length}
         selectores={[
           { nombre: "estado", label: "Estado", valor: festado, opciones: ESTADOS },
           { nombre: "tipo", label: "Tipo", valor: ftipo, opciones: TIPOS_VEHICULO },

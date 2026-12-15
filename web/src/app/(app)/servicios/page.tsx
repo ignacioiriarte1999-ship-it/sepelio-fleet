@@ -16,13 +16,13 @@ export default async function ServiciosPage({ searchParams }: { searchParams: Pr
   const perfil = await exigirRol("admin", "gerente", "operador", "chofer", "consulta");
   const q = await searchParams;
   const estado = unoDe(ESTADOS_SERVICIO, q.estado);
-  const todos = await listarServicios(estado);
+  const { filas: todos, total } = await listarServicios(estado);
   const fq = texto(q.q);
   const lista = filtrarServicios(todos, fq);
   return (
     <>
       <Titulo accion={puede(perfil.rol, ESCRITURA_FLOTA) ? <Link href="/servicios/nuevo" className={enlacePrincipal}>Nuevo servicio</Link> : null}>Servicios</Titulo>
-      <Filtros ruta="/servicios" q={fq} buscar="Buscar por número, origen o destino" total={todos.length} mostrados={lista.length}
+      <Filtros ruta="/servicios" q={fq} buscar="Buscar por número, origen o destino" total={total} cargadas={todos.length} mostrados={lista.length}
         selectores={[{ nombre: "estado", label: "Estado", valor: estado ?? "", opciones: ESTADOS_SERVICIO.map((e) => [e, e.replace("_", " ")] as [string, string]) }]} />
       <div className="mb-3"><Aviso ok={q.ok} error={q.error} /></div>
       <div className="overflow-x-auto">
