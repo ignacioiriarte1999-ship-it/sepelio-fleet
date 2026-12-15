@@ -440,10 +440,174 @@ def aplicar(conn, inf: Informe, request_id: str) -> dict[str, int]:
             "ítems": sum(len(o["items"]) for o in inf.ordenes)}
 
 
+# ---------------------------------------------------------------------------------------------
+# Lo mismo, pero escrito en vez de ejecutado.
+#
+# Contra la base de producción no hay conexión directa: la contraseña de Postgres no sale del panel
+# y no tiene por qué andar dando vueltas. El SQL Editor de Supabase, en cambio, ya está autenticado.
+# Así que este modo emite exactamente las mismas sentencias que `aplicar`, en el mismo orden —que
+# importa, porque los triggers de odómetro validan cada lectura contra la anterior y la siguiente—,
+# envueltas en una transacción. Pegarlo y ejecutarlo tiene el mismo efecto y el mismo todo-o-nada.
+#
+# Los id no se pueden guardar en variables, así que cada referencia a un vehículo o a un proveedor
+# va como subconsulta por patente o razón social, que son únicas entre los no anulados.
+# ---------------------------------------------------------------------------------------------
+def _lit(v) -> str:
+    """Un valor como literal de SQL. Las comillas simples se duplican; nada se interpola a ciegas."""
+    if v is None:
+        return "null"
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    if isinstance(v, (int, float)):
+        return repr(v)
+    if isinstance(v, datetime.datetime):
+        return "'" + v.isoformat(sep=" ") + "'"
+    if isinstance(v, datetime.date):
+        return "'" + v.isoformat() + "'"
+    return "'" + str(v).replace("'", "''") + "'"
+
+
+def _veh(patente: str) -> str:
+    return f"(select id from vehiculos where patente={_lit(patente)} and anulado_at is null)"
+
+
+def reconciliar(inf: Informe, estado: dict[str, tuple[str, int]]) -> list[str]:
+    """
+    Quita el kilometraje de los hechos que chocarían con lo que el sistema ya tiene cargado.
+
+    El odómetro no admite contradicciones: una lectura no puede ser menor que una anterior ni mayor
+    que una posterior, y la que no pasa aborta toda la transacción. Cuando la planilla y lo cargado
+    a mano discrepan, el hecho igual vale —la carga se pagó, el arreglo se hizo—; lo único dudoso es
+    el número del odómetro. Así que se importa el hecho sin ese número, en vez de perderlo entero.
+
+    `estado` es {patente: (instante ISO, km)} de la última lectura que el sistema ya tiene.
+    """
+    quitados = []
+
+    def instante(x) -> datetime.datetime:
+        """A UTC sin huso. Las horas de la planilla son ingenuas y la base las toma como UTC."""
+        if isinstance(x, datetime.datetime):
+            d = x
+        elif isinstance(x, datetime.date):
+            # Una orden sólo tiene fecha; la base la toma al fin del día, como el resto del script.
+            d = datetime.datetime.combine(x, datetime.time(HORAS["mantenimiento"]))
+        else:
+            d = datetime.datetime.fromisoformat(str(x).replace("Z", "+00:00"))
+        return d.astimezone(datetime.timezone.utc).replace(tzinfo=None) if d.tzinfo else d
+
+    def choca(patente, cuando, km):
+        if km is None or patente not in estado:
+            return False
+        ref_t, ref_km = estado[patente]
+        t, r = instante(cuando), instante(ref_t)
+        return (t < r and km > ref_km) or (t > r and km < ref_km)
+
+    # Una carga lleva odómetro sí o sí: el trigger registra la lectura sin preguntar. Si el km
+    # contradice lo ya cargado, la carga entera queda afuera; no hay forma de importarla sin él.
+    quedan = []
+    for c in inf.cargas:
+        if choca(c["patente"], c["cuando"], c.get("km")):
+            quitados.append(f"QUEDA AFUERA la carga de {c['patente']} del {str(c['cuando'])[:16]} "
+                            f"({c['km']} km, ${c['importe']:,.2f}): su odómetro contradice lo ya cargado")
+            inf.descartar("carga descartada: su odómetro contradice una lectura ya cargada")
+        else:
+            quedan.append(c)
+    inf.cargas = quedan
+
+    # Una orden, en cambio, sí se puede importar sin kilometraje: se conserva el gasto.
+    for o in inf.ordenes:
+        if choca(o["patente"], o["fecha"], o.get("km")):
+            quitados.append(f"orden de {o['patente']} del {o['fecha']}: entra sin el kilometraje "
+                            f"({o['km']} km contradice lo ya cargado); el gasto se conserva")
+            o["km"] = None
+    antes = len(inf.lecturas)
+    inf.lecturas = [l for l in inf.lecturas if not choca(l["patente"], l["cuando"], l["km"])]
+    if antes != len(inf.lecturas):
+        quitados.append(f"{antes - len(inf.lecturas)} lecturas sueltas que contradicen lo ya cargado")
+    return quitados
+
+
+def como_sql(inf: Informe, request_id: str, antedatar: bool) -> str:
+    v = ["-- Importación de la planilla histórica de la flota.",
+         "-- Generado por scripts/importar_planilla.py --sql. Pegar en el SQL Editor y ejecutar entero.",
+         "-- Es una sola transacción: si algo falla, no queda nada escrito.",
+         "", "begin;", f"select set_config('app.request_id', {_lit(request_id)}, true);", ""]
+
+    v.append(f"-- {len(inf.vehiculos)} vehículos de la planilla. El que ya esté cargado se saltea, no se pisa.")
+    for x in inf.vehiculos:
+        combs = sorted(x["combustibles"])
+        arr = "array[" + ",".join(_lit(c) for c in combs) + "]::tipo_combustible[]"
+        v.append(
+            "insert into vehiculos (patente,tipo,marca,modelo,anio,combustible,combustibles,"
+            "capacidad_tanque_l,capacidad_gnc_m3,fecha_alta) select "
+            + ",".join([_lit(x["patente"]), _lit(x["tipo"]), _lit(x["marca"]), _lit(x["modelo"]),
+                        _lit(x["anio"]), _lit(combs[0]), arr,
+                        _lit(x["tanque"] if {"nafta", "gasoil"} & set(combs) else None),
+                        _lit(GNC_POR_DEFECTO if "gnc" in combs else None), _lit(x["desde"])])
+            + f" where not exists (select 1 from vehiculos where patente={_lit(x['patente'])}"
+              " and anulado_at is null);")
+
+    if antedatar:
+        v += ["", "-- Un vehículo que ya estaba cargado figura dado de alta el día que alguien lo cargó, pero",
+              "-- la planilla le conoce movimiento desde antes. Los informes sólo cuentan un vehículo desde",
+              "-- su alta, así que sin esto el año importado no aparecería en ningún informe. Se antedata al",
+              "-- primer hecho que la planilla le registra. Es lo único que este script pisa, y sólo hacia",
+              "-- atrás: a un vehículo ya dado de alta antes de esa fecha no lo toca."]
+        for x in inf.vehiculos:
+            v.append(f"update vehiculos set fecha_alta={_lit(x['desde'])} "
+                     f"where patente={_lit(x['patente'])} and anulado_at is null "
+                     f"and fecha_alta>{_lit(x['desde'])};")
+
+    v += ["", f"-- {len(inf.proveedores)} talleres y proveedores. El que ya esté se saltea."]
+    for razon in inf.proveedores:
+        v.append(f"insert into proveedores (razon_social,tipo) select {_lit(razon)},'taller' "
+                 f"where not exists (select 1 from proveedores where razon_social={_lit(razon)} "
+                 "and anulado_at is null);")
+
+    v += ["", f"-- {len(inf.lecturas)} lecturas de odómetro, en orden cronológico por vehículo"]
+    for l in inf.lecturas:
+        v.append("insert into lecturas_odometro (vehiculo_id,km,fecha_hora,origen) values ("
+                 f"{_veh(l['patente'])},{_lit(l['km'])},{_lit(l['cuando'])},'manual');")
+
+    v += ["", f"-- {len(inf.cargas)} cargas de combustible"]
+    for c in inf.cargas:
+        v.append("insert into cargas_combustible (vehiculo_id,fecha_hora,litros,precio_litro,"
+                 "importe_total,km,tanque_lleno,combustible) values ("
+                 + ",".join([_veh(c["patente"]), _lit(c["cuando"]), _lit(c["litros"]), _lit(c["precio"]),
+                             _lit(c["importe"]), _lit(c["km"]), _lit(c["lleno"]),
+                             _lit(c["combustible"])]) + ");")
+
+    items = sum(len(o["items"]) for o in inf.ordenes)
+    v += ["", f"-- {len(inf.ordenes)} órdenes de mantenimiento cerradas, con {items} ítems"]
+    for o in inf.ordenes:
+        concepto = ", ".join(i["concepto"] for i in o["items"])[:300] or "Mantenimiento"
+        prov = (f"(select id from proveedores where razon_social={_lit(o['proveedor'])} "
+                "and anulado_at is null)") if o.get("proveedor") else "null"
+        fila = ",".join([f"({_lit(i['concepto'])},{_lit(i['cantidad'])},"
+                         f"{_lit(round(i['importe'] / i['cantidad'], 2))})" for i in o["items"]])
+        v.append("with o as (insert into ordenes_mantenimiento (vehiculo_id,tipo,estado,proveedor_id,"
+                 "fecha_ingreso,fecha_egreso,km,descripcion,costo_mano_obra,costo_repuestos) values ("
+                 + ",".join([_veh(o["patente"]), "'correctivo'", "'cerrada'", prov, _lit(o["fecha"]),
+                             _lit(o["fecha"]), _lit(o["km"]), _lit(concepto), "0", _lit(o["total"])])
+                 + ") returning id)\n"
+                 "insert into orden_items (orden_id,concepto,cantidad,precio_unitario) "
+                 f"select o.id, i.* from o, (values {fila}) as i(concepto,cantidad,precio_unitario);")
+
+    v += ["", "commit;", ""]
+    return "\n".join(v)
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Importa la planilla histórica de la flota (simulacro por defecto).")
     ap.add_argument("--archivo", required=True, type=Path)
     ap.add_argument("--aplicar", action="store_true", help="Escribe en la base (sin esto solo valida)")
+    ap.add_argument("--sql", type=Path, metavar="SALIDA",
+                    help="No escribe: deja en SALIDA el SQL equivalente, para correr en el SQL Editor")
+    ap.add_argument("--sin-antedatar", action="store_true",
+                    help="Con --sql, no corrige el alta de los vehículos que ya estaban")
+    ap.add_argument("--estado", type=Path, metavar="ARCHIVO",
+                    help="Con --sql: JSON {patente: [instante, km]} de la última lectura ya cargada, "
+                         "para no generar hechos que contradigan el odómetro existente")
     ap.add_argument("--tanque-lleno", action="store_true",
                     help="Marca todas las cargas como de tanque lleno (hace falta para el rendimiento en km/l)")
     args = ap.parse_args(argv)
@@ -451,13 +615,39 @@ def main(argv: list[str] | None = None) -> int:
     if not args.archivo.exists():
         print(f"No existe el archivo {args.archivo}", file=sys.stderr)
         return 2
+    libro = leer_libro(args.archivo)
+
+    # El modo --sql no se conecta a ninguna base: el SQL que emite decide por sí mismo qué saltear,
+    # así que no hace falta saber de antemano qué hay del otro lado (y entre generarlo y correrlo,
+    # lo que hay puede cambiar).
+    if args.sql:
+        inf = preparar(libro, set(), set(), args.tanque_lleno)
+        if args.estado:
+            import json  # noqa: PLC0415  (sólo para este modo)
+            estado = {p: tuple(v) for p, v in json.loads(args.estado.read_text()).items()}
+            quitados = reconciliar(inf, estado)
+            print(f"\nReconciliado contra {len(estado)} vehículos ya cargados.")
+            if quitados:
+                print("Hechos que contradicen el odómetro ya cargado:")
+                for q in quitados:
+                    print(f"   - {q}")
+            else:
+                print("   Ningún hecho contradice lo ya cargado.")
+        if not _informar(inf, args.archivo, existentes_conocidos=False):
+            return 1
+        rid = f"planilla-{datetime.date.today().isoformat()}"
+        args.sql.write_text(como_sql(inf, rid, antedatar=not args.sin_antedatar), encoding="utf-8")
+        n = args.sql.read_text(encoding="utf-8").count(";")
+        print(f"\nSQL escrito en {args.sql} ({n} sentencias, request_id «{rid}»).")
+        print("No se escribió nada en ninguna base: hay que correrlo en el SQL Editor.")
+        return 0
+
     url = os.environ.get("DATABASE_URL")
     if not url:
         print("Falta la variable de entorno DATABASE_URL.", file=sys.stderr)
         return 2
     import psycopg2  # noqa: PLC0415  (solo hace falta al ejecutar contra una base)
 
-    libro = leer_libro(args.archivo)
     conn = psycopg2.connect(url)
     try:
         cur = conn.cursor()
@@ -467,34 +657,7 @@ def main(argv: list[str] | None = None) -> int:
         provs = {r[0] for r in cur.fetchall()}
 
         inf = preparar(libro, patentes, provs, args.tanque_lleno)
-        fechas = [c["cuando"].date() for c in inf.cargas] + [o["fecha"] for o in inf.ordenes]
-        inf.desde = min(fechas) if fechas else datetime.date.today()
-
-        print(f"\nPlanilla: {args.archivo}")
-        print(f"Período: {inf.desde} a {max(fechas) if fechas else '—'}")
-        print("\nSe va a dar de alta:")
-        for v in inf.vehiculos:
-            print(f"   {v['patente']}  {v['marca']} {v['modelo']} ({v['anio'] or 's/año'}) · "
-                  f"{v['tipo']} · {'+'.join(sorted(v['combustibles']))} · tanque {v['tanque']} L")
-        if inf.existentes:
-            print(f"   (ya estaban en el sistema, se reutilizan: {', '.join(sorted(inf.existentes.values()))})")
-        print(f"\nSe va a importar:")
-        print(f"   {len(inf.cargas):>5} cargas de combustible")
-        print(f"   {len(inf.ordenes):>5} órdenes de mantenimiento con {sum(len(o['items']) for o in inf.ordenes)} ítems")
-        print(f"   {len(inf.lecturas):>5} lecturas de odómetro (de la hoja de movimientos)")
-        print(f"   {len(inf.proveedores):>5} proveedores nuevos")
-        if inf.descartes:
-            print("\nQueda afuera:")
-            for motivo, n in sorted(inf.descartes.items(), key=lambda x: -x[1]):
-                print(f"   {n:>5}  {motivo}")
-        if inf.avisos:
-            print("\nAvisos:")
-            for a in inf.avisos:
-                print(f"   - {a}")
-        if inf.errores:
-            print("\nERRORES (no se escribe nada):", file=sys.stderr)
-            for e in inf.errores:
-                print(f"   - {e}", file=sys.stderr)
+        if not _informar(inf, args.archivo, existentes_conocidos=True):
             return 1
         if not args.aplicar:
             print("\nSimulacro correcto: no se escribió nada. Para escribir, repetí con --aplicar.")
@@ -512,6 +675,40 @@ def main(argv: list[str] | None = None) -> int:
         raise
     finally:
         conn.close()
+
+def _informar(inf: Informe, archivo: Path, existentes_conocidos: bool) -> bool:
+    """Imprime el informe. Devuelve False si hay errores: entonces no se escribe nada."""
+    fechas = [c["cuando"].date() for c in inf.cargas] + [o["fecha"] for o in inf.ordenes]
+    inf.desde = min(fechas) if fechas else datetime.date.today()
+
+    print(f"\nPlanilla: {archivo}")
+    print(f"Período: {inf.desde} a {max(fechas) if fechas else '—'}")
+    print("\nSe va a dar de alta:" if existentes_conocidos
+          else "\nVehículos de la planilla (el que ya esté cargado se saltea al correr el SQL):")
+    for v in inf.vehiculos:
+        print(f"   {v['patente']}  {v['marca']} {v['modelo']} ({v['anio'] or 's/año'}) · "
+              f"{v['tipo']} · {'+'.join(sorted(v['combustibles']))} · tanque {v['tanque']} L")
+    if inf.existentes:
+        print(f"   (ya estaban en el sistema, se reutilizan: {', '.join(sorted(inf.existentes.values()))})")
+    print("\nSe va a importar:")
+    print(f"   {len(inf.cargas):>5} cargas de combustible")
+    print(f"   {len(inf.ordenes):>5} órdenes de mantenimiento con {sum(len(o['items']) for o in inf.ordenes)} ítems")
+    print(f"   {len(inf.lecturas):>5} lecturas de odómetro (de la hoja de movimientos)")
+    print(f"   {len(inf.proveedores):>5} proveedores{'' if existentes_conocidos else ' de la planilla'}")
+    if inf.descartes:
+        print("\nQueda afuera:")
+        for motivo, n in sorted(inf.descartes.items(), key=lambda x: -x[1]):
+            print(f"   {n:>5}  {motivo}")
+    if inf.avisos:
+        print("\nAvisos:")
+        for a in inf.avisos:
+            print(f"   - {a}")
+    if inf.errores:
+        print("\nERRORES (no se escribe nada):", file=sys.stderr)
+        for e in inf.errores:
+            print(f"   - {e}", file=sys.stderr)
+        return False
+    return True
 
 
 if __name__ == "__main__":
