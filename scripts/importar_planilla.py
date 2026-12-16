@@ -243,7 +243,7 @@ class Informe:
 
 
 def preparar(libro, patentes_existentes: set[str], proveedores_existentes: set[str],
-             tanque_lleno: bool) -> Informe:
+             tanque_lleno: bool, arrastrar_km: bool = False) -> Informe:
     inf = Informe()
     veh, fuera = padron(libro)
     for d in fuera:
@@ -349,18 +349,30 @@ def preparar(libro, patentes_existentes: set[str], proveedores_existentes: set[s
 
     vistos_prov = set(proveedores_existentes)
     for cod in sorted(hechos, key=str):
+        # El último kilometraje que de verdad va a quedar cargado para este vehículo. Los hechos
+        # vienen en orden, así que acompaña a la serie a medida que avanza el año.
+        ultimo: int | None = None
         for h in hechos[cod]:
             pat = veh[cod]["patente"]
             if h["tipo"] == "carga":
-                if h["km"] is None:
-                    inf.descartar("carga sin odómetro (la planilla trae 1 o la celda vacía)")
-                    continue
-                if not h["km_ok"]:
-                    inf.descartar("carga descartada: su odómetro no encaja en la serie del vehículo")
-                    continue
-                inf.cargas.append({"patente": pat, "cuando": h["cuando"], "km": h["km"],
+                km = h["km"] if h["km_ok"] else None
+                if km is None:
+                    # Sin un odómetro utilizable. La carga igual ocurrió: se pagó y se consumió. Con
+                    # --arrastrar-km entra con el último kilometraje conocido, que no inventa
+                    # distancia —el vehículo figura sin moverse— pero conserva el gasto. Sin la
+                    # opción, la carga se pierde entera, porque la base exige odómetro siempre.
+                    falta = ("carga sin odómetro (la planilla trae 1 o la celda vacía)"
+                             if h["km"] is None else
+                             "carga con odómetro que no encaja en la serie del vehículo")
+                    if not arrastrar_km or ultimo is None:
+                        inf.descartar("descartada: " + falta)
+                        continue
+                    inf.descartar("entra con el último kilometraje conocido: " + falta)
+                    km = ultimo
+                inf.cargas.append({"patente": pat, "cuando": h["cuando"], "km": km,
                                    "combustible": h["combustible"], "litros": h["litros"],
                                    "precio": h["precio"], "importe": h["importe"], "lleno": h["lleno"]})
+                ultimo = km if ultimo is None else max(ultimo, km)
             elif h["tipo"] == "orden":
                 if h["proveedor"] not in vistos_prov:
                     vistos_prov.add(h["proveedor"])
@@ -370,11 +382,14 @@ def preparar(libro, patentes_existentes: set[str], proveedores_existentes: set[s
                 inf.ordenes.append({"patente": pat, "fecha": h["cuando"].date(),
                                     "proveedor": h["proveedor"], "items": h["items"],
                                     "total": h["total"], "km": h["km"] if h["km_ok"] else None})
+                if h["km_ok"]:
+                    ultimo = h["km"] if ultimo is None else max(ultimo, h["km"])
             else:
                 if not h["km_ok"]:
                     inf.descartar("lectura de odómetro descartada: no encaja en la serie del vehículo")
                     continue  # el movimiento se pierde entero: sin km no hay nada que guardar
                 inf.lecturas.append({"patente": pat, "cuando": h["cuando"], "km": h["km"]})
+                ultimo = h["km"] if ultimo is None else max(ultimo, h["km"])
 
     if not (inf.cargas or inf.ordenes or inf.lecturas):
         inf.errores.append("No quedó nada para importar.")
@@ -564,18 +579,26 @@ def como_sql(inf: Informe, request_id: str, antedatar: bool) -> str:
                  f"where not exists (select 1 from proveedores where razon_social={_lit(razon)} "
                  "and anulado_at is null);")
 
-    v += ["", f"-- {len(inf.lecturas)} lecturas de odómetro, en orden cronológico por vehículo"]
+    v += ["", f"-- {len(inf.lecturas)} lecturas de odómetro, en orden cronológico por vehículo.",
+          "-- También se saltean las que ya estén, por la misma razón que las cargas."]
     for l in inf.lecturas:
-        v.append("insert into lecturas_odometro (vehiculo_id,km,fecha_hora,origen) values ("
-                 f"{_veh(l['patente'])},{_lit(l['km'])},{_lit(l['cuando'])},'manual');")
+        v.append("insert into lecturas_odometro (vehiculo_id,km,fecha_hora,origen) select "
+                 f"{_veh(l['patente'])},{_lit(l['km'])},{_lit(l['cuando'])},'manual'"
+                 f" where not exists (select 1 from lecturas_odometro where vehiculo_id={_veh(l['patente'])}"
+                 f" and fecha_hora={_lit(l['cuando'])} and km={_lit(l['km'])} and anulado_at is null);")
 
-    v += ["", f"-- {len(inf.cargas)} cargas de combustible"]
+    v += ["", f"-- {len(inf.cargas)} cargas de combustible. La que ya esté cargada se saltea: así el",
+          "-- script se puede correr de nuevo, o encima de una importación anterior, sin duplicar nada.",
+          "-- Dos cargas del mismo vehículo, instante, litros e importe son la misma carga."]
     for c in inf.cargas:
+        cond = (f"vehiculo_id={_veh(c['patente'])} and fecha_hora={_lit(c['cuando'])} "
+                f"and litros={_lit(c['litros'])} and importe_total={_lit(c['importe'])} "
+                "and anulado_at is null")
         v.append("insert into cargas_combustible (vehiculo_id,fecha_hora,litros,precio_litro,"
-                 "importe_total,km,tanque_lleno,combustible) values ("
+                 "importe_total,km,tanque_lleno,combustible) select "
                  + ",".join([_veh(c["patente"]), _lit(c["cuando"]), _lit(c["litros"]), _lit(c["precio"]),
-                             _lit(c["importe"]), _lit(c["km"]), _lit(c["lleno"]),
-                             _lit(c["combustible"])]) + ");")
+                             _lit(c["importe"]), _lit(c["km"]), _lit(c["lleno"]), _lit(c["combustible"])])
+                 + f" where not exists (select 1 from cargas_combustible where {cond});")
 
     items = sum(len(o["items"]) for o in inf.ordenes)
     v += ["", f"-- {len(inf.ordenes)} órdenes de mantenimiento cerradas, con {items} ítems"]
@@ -585,11 +608,14 @@ def como_sql(inf: Informe, request_id: str, antedatar: bool) -> str:
                 "and anulado_at is null)") if o.get("proveedor") else "null"
         fila = ",".join([f"({_lit(i['concepto'])},{_lit(i['cantidad'])},"
                          f"{_lit(round(i['importe'] / i['cantidad'], 2))})" for i in o["items"]])
+        # Si la orden ya estaba, el insert no devuelve ninguna fila y los ítems tampoco se insertan.
         v.append("with o as (insert into ordenes_mantenimiento (vehiculo_id,tipo,estado,proveedor_id,"
-                 "fecha_ingreso,fecha_egreso,km,descripcion,costo_mano_obra,costo_repuestos) values ("
+                 "fecha_ingreso,fecha_egreso,km,descripcion,costo_mano_obra,costo_repuestos) select "
                  + ",".join([_veh(o["patente"]), "'correctivo'", "'cerrada'", prov, _lit(o["fecha"]),
                              _lit(o["fecha"]), _lit(o["km"]), _lit(concepto), "0", _lit(o["total"])])
-                 + ") returning id)\n"
+                 + f" where not exists (select 1 from ordenes_mantenimiento where vehiculo_id={_veh(o['patente'])}"
+                   f" and fecha_ingreso={_lit(o['fecha'])} and costo_repuestos={_lit(o['total'])}"
+                   " and anulado_at is null) returning id)\n"
                  "insert into orden_items (orden_id,concepto,cantidad,precio_unitario) "
                  f"select o.id, i.* from o, (values {fila}) as i(concepto,cantidad,precio_unitario);")
 
@@ -608,6 +634,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--estado", type=Path, metavar="ARCHIVO",
                     help="Con --sql: JSON {patente: [instante, km]} de la última lectura ya cargada, "
                          "para no generar hechos que contradigan el odómetro existente")
+    ap.add_argument("--arrastrar-km", action="store_true",
+                    help="Una carga sin odómetro utilizable entra con el último kilometraje conocido "
+                         "en vez de perderse (no inventa distancia: el vehículo figura sin moverse)")
     ap.add_argument("--tanque-lleno", action="store_true",
                     help="Marca todas las cargas como de tanque lleno (hace falta para el rendimiento en km/l)")
     args = ap.parse_args(argv)
@@ -621,7 +650,7 @@ def main(argv: list[str] | None = None) -> int:
     # así que no hace falta saber de antemano qué hay del otro lado (y entre generarlo y correrlo,
     # lo que hay puede cambiar).
     if args.sql:
-        inf = preparar(libro, set(), set(), args.tanque_lleno)
+        inf = preparar(libro, set(), set(), args.tanque_lleno, args.arrastrar_km)
         if args.estado:
             import json  # noqa: PLC0415  (sólo para este modo)
             estado = {p: tuple(v) for p, v in json.loads(args.estado.read_text()).items()}
@@ -656,7 +685,7 @@ def main(argv: list[str] | None = None) -> int:
         cur.execute("select razon_social from proveedores where anulado_at is null")
         provs = {r[0] for r in cur.fetchall()}
 
-        inf = preparar(libro, patentes, provs, args.tanque_lleno)
+        inf = preparar(libro, patentes, provs, args.tanque_lleno, args.arrastrar_km)
         if not _informar(inf, args.archivo, existentes_conocidos=True):
             return 1
         if not args.aplicar:
