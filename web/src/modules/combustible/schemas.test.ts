@@ -41,12 +41,35 @@ describe("cargaSchema", () => {
 
 describe("campos numéricos vacíos (regresión: coerce convertía '' en 0)", () => {
   const f = (campo: string, valor: string) => cargaSchema.safeParse({ ...base, [campo]: valor }).success;
-  it.each(["km", "litros", "importe_total"])("rechaza %s vacío o con espacios", (campo) => {
+  it.each(["litros", "importe_total"])("rechaza %s vacío o con espacios", (campo) => {
     expect(f(campo, "")).toBe(false);
     expect(f(campo, "   ")).toBe(false);
   });
   it("rechaza texto no numérico", () => expect(f("km", "abc")).toBe(false));
   it("acepta km 0 explícito (vehículo nuevo)", () => expect(f("km", "0")).toBe(true));
+});
+
+// El kilometraje es el único numérico que puede faltar: si no se tiene, es mejor no registrar
+// odómetro que inventar uno. Vacío no es 0 —0 es un vehículo nuevo, vacío es «no sé»—, así que
+// tiene que llegar como null y no como un número.
+describe("km opcional", () => {
+  const km = (valor: string | undefined) => cargaSchema.safeParse({ ...base, km: valor });
+  it.each(["", "   "])("acepta km vacío (%j) y lo deja en null", (valor) => {
+    const r = km(valor);
+    expect(r.success).toBe(true);
+    expect(r.success && r.data.km).toBeNull();
+  });
+  it("acepta que el campo ni venga", () => {
+    const { km: _, ...sinKm } = base;
+    const r = cargaSchema.safeParse(sinKm);
+    expect(r.success).toBe(true);
+    expect(r.success && r.data.km).toBeNull();
+  });
+  it("vacío no es cero", () => expect(km("")).not.toMatchObject({ data: { km: 0 } }));
+  it("opcional no es cualquier cosa: sigue rechazando negativo y decimal", () => {
+    expect(km("-1").success).toBe(false);
+    expect(km("10.5").success).toBe(false);
+  });
 });
 
 describe("cargaEdicionSchema", () => {

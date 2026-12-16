@@ -243,7 +243,7 @@ class Informe:
 
 
 def preparar(libro, patentes_existentes: set[str], proveedores_existentes: set[str],
-             tanque_lleno: bool, arrastrar_km: bool = False) -> Informe:
+             tanque_lleno: bool) -> Informe:
     inf = Informe()
     veh, fuera = padron(libro)
     for d in fuera:
@@ -349,30 +349,21 @@ def preparar(libro, patentes_existentes: set[str], proveedores_existentes: set[s
 
     vistos_prov = set(proveedores_existentes)
     for cod in sorted(hechos, key=str):
-        # El último kilometraje que de verdad va a quedar cargado para este vehículo. Los hechos
-        # vienen en orden, así que acompaña a la serie a medida que avanza el año.
-        ultimo: int | None = None
         for h in hechos[cod]:
             pat = veh[cod]["patente"]
             if h["tipo"] == "carga":
                 km = h["km"] if h["km_ok"] else None
                 if km is None:
-                    # Sin un odómetro utilizable. La carga igual ocurrió: se pagó y se consumió. Con
-                    # --arrastrar-km entra con el último kilometraje conocido, que no inventa
-                    # distancia —el vehículo figura sin moverse— pero conserva el gasto. Sin la
-                    # opción, la carga se pierde entera, porque la base exige odómetro siempre.
-                    falta = ("carga sin odómetro (la planilla trae 1 o la celda vacía)"
-                             if h["km"] is None else
-                             "carga con odómetro que no encaja en la serie del vehículo")
-                    if not arrastrar_km or ultimo is None:
-                        inf.descartar("descartada: " + falta)
-                        continue
-                    inf.descartar("entra con el último kilometraje conocido: " + falta)
-                    km = ultimo
+                    # Sin un odómetro utilizable, pero la carga ocurrió: se pagó y se consumió. Entra
+                    # con km nulo, que es exactamente lo que sabemos —nada sobre dónde estaba el
+                    # vehículo— y no mueve ni ensucia su serie. Requiere la migración
+                    # 20270123000100_carga_sin_km.sql corrida en la base de destino.
+                    inf.descartar("entra sin kilometraje: "
+                                  + ("la planilla trae 1 o la celda vacía" if h["km"] is None
+                                     else "el odómetro que traía no encaja en la serie del vehículo"))
                 inf.cargas.append({"patente": pat, "cuando": h["cuando"], "km": km,
                                    "combustible": h["combustible"], "litros": h["litros"],
                                    "precio": h["precio"], "importe": h["importe"], "lleno": h["lleno"]})
-                ultimo = km if ultimo is None else max(ultimo, km)
             elif h["tipo"] == "orden":
                 if h["proveedor"] not in vistos_prov:
                     vistos_prov.add(h["proveedor"])
@@ -382,14 +373,11 @@ def preparar(libro, patentes_existentes: set[str], proveedores_existentes: set[s
                 inf.ordenes.append({"patente": pat, "fecha": h["cuando"].date(),
                                     "proveedor": h["proveedor"], "items": h["items"],
                                     "total": h["total"], "km": h["km"] if h["km_ok"] else None})
-                if h["km_ok"]:
-                    ultimo = h["km"] if ultimo is None else max(ultimo, h["km"])
             else:
                 if not h["km_ok"]:
                     inf.descartar("lectura de odómetro descartada: no encaja en la serie del vehículo")
                     continue  # el movimiento se pierde entero: sin km no hay nada que guardar
                 inf.lecturas.append({"patente": pat, "cuando": h["cuando"], "km": h["km"]})
-                ultimo = h["km"] if ultimo is None else max(ultimo, h["km"])
 
     if not (inf.cargas or inf.ordenes or inf.lecturas):
         inf.errores.append("No quedó nada para importar.")
@@ -517,16 +505,16 @@ def reconciliar(inf: Informe, estado: dict[str, tuple[str, int]]) -> list[str]:
         t, r = instante(cuando), instante(ref_t)
         return (t < r and km > ref_km) or (t > r and km < ref_km)
 
-    # Una carga lleva odómetro sí o sí: el trigger registra la lectura sin preguntar. Si el km
-    # contradice lo ya cargado, la carga entera queda afuera; no hay forma de importarla sin él.
+    # Una carga ya no exige odómetro, así que un km que contradice lo cargado no cuesta la carga:
+    # se le quita el número y entra igual. El gasto es el hecho; el odómetro era lo dudoso.
     quedan = []
     for c in inf.cargas:
         if choca(c["patente"], c["cuando"], c.get("km")):
-            quitados.append(f"QUEDA AFUERA la carga de {c['patente']} del {str(c['cuando'])[:16]} "
-                            f"({c['km']} km, ${c['importe']:,.2f}): su odómetro contradice lo ya cargado")
-            inf.descartar("carga descartada: su odómetro contradice una lectura ya cargada")
-        else:
-            quedan.append(c)
+            quitados.append(f"sin km la carga de {c['patente']} del {str(c['cuando'])[:16]} "
+                            f"(traía {c['km']} km, ${c['importe']:,.2f}): contradice lo ya cargado")
+            inf.descartar("entra sin kilometraje: el odómetro que traía contradice una lectura ya cargada")
+            c["km"] = None
+        quedan.append(c)
     inf.cargas = quedan
 
     # Una orden, en cambio, sí se puede importar sin kilometraje: se conserva el gasto.
@@ -546,7 +534,15 @@ def como_sql(inf: Informe, request_id: str, antedatar: bool) -> str:
     v = ["-- Importación de la planilla histórica de la flota.",
          "-- Generado por scripts/importar_planilla.py --sql. Pegar en el SQL Editor y ejecutar entero.",
          "-- Es una sola transacción: si algo falla, no queda nada escrito.",
-         "", "begin;", f"select set_config('app.request_id', {_lit(request_id)}, true);", ""]
+         "", "begin;", f"select set_config('app.request_id', {_lit(request_id)}, true);", "",
+         "-- Hay cargas que entran sin odómetro. Si la migración que lo permite no está corrida,",
+         "-- esto se detiene acá con un mensaje claro, en vez de fallar a la mitad con un error del motor.",
+         "do $guarda$ begin",
+         "  if (select is_nullable from information_schema.columns",
+         "       where table_schema='public' and table_name='cargas_combustible' and column_name='km') <> 'YES' then",
+         "    raise exception 'Falta correr antes la migración 20270123000100_carga_sin_km.sql';",
+         "  end if;",
+         "end $guarda$;", ""]
 
     v.append(f"-- {len(inf.vehiculos)} vehículos de la planilla. El que ya esté cargado se saltea, no se pisa.")
     for x in inf.vehiculos:
@@ -634,9 +630,6 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--estado", type=Path, metavar="ARCHIVO",
                     help="Con --sql: JSON {patente: [instante, km]} de la última lectura ya cargada, "
                          "para no generar hechos que contradigan el odómetro existente")
-    ap.add_argument("--arrastrar-km", action="store_true",
-                    help="Una carga sin odómetro utilizable entra con el último kilometraje conocido "
-                         "en vez de perderse (no inventa distancia: el vehículo figura sin moverse)")
     ap.add_argument("--tanque-lleno", action="store_true",
                     help="Marca todas las cargas como de tanque lleno (hace falta para el rendimiento en km/l)")
     args = ap.parse_args(argv)
@@ -650,7 +643,7 @@ def main(argv: list[str] | None = None) -> int:
     # así que no hace falta saber de antemano qué hay del otro lado (y entre generarlo y correrlo,
     # lo que hay puede cambiar).
     if args.sql:
-        inf = preparar(libro, set(), set(), args.tanque_lleno, args.arrastrar_km)
+        inf = preparar(libro, set(), set(), args.tanque_lleno)
         if args.estado:
             import json  # noqa: PLC0415  (sólo para este modo)
             estado = {p: tuple(v) for p, v in json.loads(args.estado.read_text()).items()}
@@ -685,7 +678,7 @@ def main(argv: list[str] | None = None) -> int:
         cur.execute("select razon_social from proveedores where anulado_at is null")
         provs = {r[0] for r in cur.fetchall()}
 
-        inf = preparar(libro, patentes, provs, args.tanque_lleno, args.arrastrar_km)
+        inf = preparar(libro, patentes, provs, args.tanque_lleno)
         if not _informar(inf, args.archivo, existentes_conocidos=True):
             return 1
         if not args.aplicar:

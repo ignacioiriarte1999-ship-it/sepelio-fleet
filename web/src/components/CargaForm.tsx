@@ -138,11 +138,15 @@ export function CargaForm({ usuarioId, esChofer, fechaInicial, vehiculos, chofer
           <select name="chofer_id" value={chofer} onChange={(e) => setChofer(e.target.value)} className={clase}><option value="">— sin chofer —</option>{choferes.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>
           {chofer && chofer === choferSugerido[vehiculo] && <span className="text-xs opacity-60">Es el chofer de la asignación en curso de este vehículo.</span>}</label>}
         <label className="flex flex-col gap-1 text-sm"><span>Fecha y hora *</span><input name="fecha_hora" type="datetime-local" defaultValue={fechaInicial} required className={clase} /></label>
-        <label className="flex flex-col gap-1 text-sm"><span>Kilometraje del tablero *</span>
-          <input name="km" type="number" inputMode="numeric" step="1" min="0" required value={km} onChange={(e) => setKm(e.target.value)} className={clase} />
+        <label className="flex flex-col gap-1 text-sm"><span>Kilometraje del tablero</span>
+          <input name="km" type="number" inputMode="numeric" step="1" min="0" value={km} onChange={(e) => setKm(e.target.value)} className={clase} />
+          {/* Sin asterisco y sin `required`: si no se tiene el número, dejarlo vacío es mejor que
+              inventarlo. La carga se registra igual y el odómetro del vehículo no se toca. */}
           <span className="text-xs opacity-60" aria-live="polite">
-            {ultimoKm === undefined ? "Debe ser igual o mayor al último registrado del vehículo."
-              : km === "" ? `Último registrado: ${miles(ultimoKm)} km.`
+            {km === "" ? (ultimoKm === undefined
+                ? "Si no lo tenés a mano, dejalo vacío: la carga se registra igual, sin tocar el odómetro."
+                : `Último registrado: ${miles(ultimoKm)} km. Si no lo tenés a mano, dejalo vacío.`)
+              : ultimoKm === undefined ? "Debe ser igual o mayor al último registrado del vehículo."
               : kmNum < ultimoKm ? <strong className="text-[var(--peligro)]">Es menor al último registrado ({miles(ultimoKm)} km): revisá el número.</strong>
               : kmNum - ultimoKm > SALTO_KM ? <strong className="text-[var(--aviso)]">Son {miles(kmNum - ultimoKm)} km más que el último registro ({miles(ultimoKm)} km): ¿está bien el número?</strong>
               : `${miles(kmNum - ultimoKm)} km desde el último registro (${miles(ultimoKm)} km).`}
@@ -171,13 +175,13 @@ export function CargaForm({ usuarioId, esChofer, fechaInicial, vehiculos, chofer
 
       {enEspera.length > 0 && (
         <section className="space-y-2 text-sm"><h2 className="font-semibold">Pendientes de envío ({enEspera.length})</h2>
-          <ul className="space-y-1">{enEspera.map((i) => <li key={i.id}>{etiqueta[i.datos.vehiculo_id ?? ""] ?? "Vehículo"} · {i.datos.litros} {i.datos.combustible === "gnc" ? "m³" : "L"} · {i.datos.km} km</li>)}</ul>
+          <ul className="space-y-1">{enEspera.map((i) => <li key={i.id}>{etiqueta[i.datos.vehiculo_id ?? ""] ?? "Vehículo"} · {i.datos.litros} {i.datos.combustible === "gnc" ? "m³" : "L"} · {i.datos.km ? `${i.datos.km} km` : "sin km"}</li>)}</ul>
           <button type="button" onClick={() => void sincronizar()} className="min-h-11 rounded-[var(--radio)] border border-[var(--linea-fuerte)] px-3 py-1.5 md:min-h-9">Reintentar ahora</button></section>
       )}
       {rechazadas.length > 0 && (
         <section className="space-y-2 text-sm"><h2 className="font-semibold text-red-700 dark:text-red-300">Rechazadas por el sistema ({rechazadas.length})</h2>
           <ul className="space-y-2">{rechazadas.map((i) => (
-            <li key={i.id} className="rounded border border-red-500/40 px-3 py-2"><div>{etiqueta[i.datos.vehiculo_id ?? ""] ?? "Vehículo"} · {i.datos.litros} {i.datos.combustible === "gnc" ? "m³" : "L"} · {i.datos.km} km</div><div className="opacity-80">{i.error}</div>
+            <li key={i.id} className="rounded border border-red-500/40 px-3 py-2"><div>{etiqueta[i.datos.vehiculo_id ?? ""] ?? "Vehículo"} · {i.datos.litros} {i.datos.combustible === "gnc" ? "m³" : "L"} · {i.datos.km ? `${i.datos.km} km` : "sin km"}</div><div className="opacity-80">{i.error}</div>
               <button type="button" onClick={() => void cola.descartar(usuarioId, i.id).then(refrescar)} className="mt-1 underline">Descartar</button></li>))}</ul>
           <p className="text-xs opacity-60">Corregí el dato (p. ej. el kilometraje) cargando la carga de nuevo, y descartá la rechazada.</p></section>
       )}

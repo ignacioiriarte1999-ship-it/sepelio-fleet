@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { instanteDesdeLocalAR } from "@/lib/fechas";
-import { checkbox, enteroReq, idOpc, positivoReq, textoOpc } from "@/lib/validacion";
+import { checkbox, enteroOpc, idOpc, positivoReq, textoOpc } from "@/lib/validacion";
 
 export const MEDIOS_PAGO: [string, string][] = [
   ["efectivo", "Efectivo"], ["tarjeta", "Tarjeta"], ["cuenta_corriente", "Cuenta corriente"], ["transferencia", "Transferencia"], ["otro", "Otro"],
@@ -37,7 +37,10 @@ export const cargaSchema = z
     litros: positivoReq("La cantidad cargada", 999),
     combustible: z.enum(["nafta", "gasoil", "gnc"], "Combustible inválido").nullish().or(z.literal("")).transform((v) => v || null),
     importe_total: positivoReq("El importe"),
-    km: enteroReq("El kilometraje"),
+    // Opcional a propósito: si no se sabe, es mejor no registrar odómetro que inventar uno. Sin
+    // kilometraje la carga entra igual y el vehículo no mueve su serie (ver 20270123000100).
+    // Opcional no es «cualquier cosa»: si viene, sigue siendo un entero no negativo.
+    km: enteroOpc.pipe(z.number("Kilometraje inválido").int().min(0, "El kilometraje no puede ser negativo").nullable()),
     tanque_lleno: checkbox,
     proveedor_id: idOpc,
     medio_pago: z.enum(["efectivo", "tarjeta", "cuenta_corriente", "transferencia", "otro"]).nullish().or(z.literal("")).transform((v) => v || null),

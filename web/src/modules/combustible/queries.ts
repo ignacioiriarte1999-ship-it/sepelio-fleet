@@ -2,7 +2,7 @@ import { type Listado, fila, filas, listado } from "@/lib/lectura";
 import { createClient } from "@/lib/supabase/server";
 
 export interface CargaFila {
-  id: string; fecha_hora: string; litros: number; importe_total: number; km: number; tanque_lleno: boolean;
+  id: string; fecha_hora: string; litros: number; importe_total: number; km: number | null; tanque_lleno: boolean;
   requiere_revision: boolean; motivo_revision: string | null; nro_comprobante: string | null; combustible: string;
   vehiculos: { patente: string } | null; choferes: { nombre: string; apellido: string } | null;
 }

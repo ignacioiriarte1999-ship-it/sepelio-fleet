@@ -38,7 +38,7 @@ export default async function CombustiblePage({ searchParams }: { searchParams: 
                 <td data-label="Cantidad"><span>{c.litros.toLocaleString("es-AR")} {unidad(c.combustible)}{c.combustible === "gnc" ? " de GNC" : c.combustible === "nafta" ? " de nafta" : " de gasoil"} {c.tanque_lleno && <Insignia tono="neutro">lleno</Insignia>}</span></td>
                 <td data-label="Importe">${c.importe_total.toLocaleString("es-AR")}</td>
                 <td data-label="Km">
-                  <span>{c.km.toLocaleString("es-AR")} {c.requiere_revision && <Insignia tono="aviso">revisar</Insignia>}</span>
+                  <span>{c.km === null ? <span className="opacity-60" title="Esta carga no informó kilometraje">sin km</span> : c.km.toLocaleString("es-AR")} {c.requiere_revision && <Insignia tono="aviso">revisar</Insignia>}</span>
                   {c.requiere_revision && (
                     <span className="mt-1 block max-w-xs text-xs text-[var(--tinta-2)]">
                       {c.motivo_revision}

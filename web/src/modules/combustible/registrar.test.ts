@@ -38,8 +38,14 @@ describe("registrarCargaCore", () => {
     expect(rpc).not.toHaveBeenCalled();
   });
 
-  it("datos inválidos → 400 sin llamar a la base (km vacío, fecha futura, id de cliente no uuid)", async () => {
-    for (const malo of [{ km: "" }, { fecha_hora: "2999-01-01T10:00" }, { id_cliente: "no-uuid" }, { litros: "0" }, { vehiculo_id: "x" }]) {
+  it("sin kilometraje la carga igual llega a la base, con p_km en null", async () => {
+    const { supabase, rpc } = bd();
+    expect(await registrarCargaCore(supabase, { ...base, km: "" }, { rolChofer: false, miChoferId: null })).toMatchObject({ ok: true });
+    expect(rpc).toHaveBeenCalledWith("registrar_carga", expect.objectContaining({ p_km: null }));
+  });
+
+  it("datos inválidos → 400 sin llamar a la base (km negativo, fecha futura, id de cliente no uuid)", async () => {
+    for (const malo of [{ km: "-1" }, { fecha_hora: "2999-01-01T10:00" }, { id_cliente: "no-uuid" }, { litros: "0" }, { vehiculo_id: "x" }]) {
       const { supabase, rpc } = bd();
       expect(await registrarCargaCore(supabase, { ...base, ...malo }, { rolChofer: false, miChoferId: null })).toMatchObject({ ok: false, estado: 400 });
       expect(rpc).not.toHaveBeenCalled();
