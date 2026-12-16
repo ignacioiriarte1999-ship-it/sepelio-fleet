@@ -12,7 +12,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   if (s?.mfaPendiente) redirect("/mfa");
   if (s?.debeCambiarClave) redirect("/cuenta/clave");
   const rol = s?.perfil?.activo ? s.perfil.rol : undefined;
-  const sinLeer = rol ? await contarNoLeidas() : 0;
+  // Sin await: el menú no tiene por qué esperar a que se cuenten los avisos. Se pasa la promesa y el
+  // número aparece solo cuando llega, dentro de su propio Suspense. Eran unos 150 ms de ida y vuelta
+  // a la base delante de CADA pantalla. Si la cuenta falla, el menú igual se dibuja: un globito no
+  // vale romper la navegación.
+  const sinLeer = rol ? contarNoLeidas().catch(() => 0) : Promise.resolve(0);
   return (
     <Shell grupos={navegacionPara(rol)} esChofer={rol === "chofer"} email={s?.user.email ?? ""} sinLeer={sinLeer} hrefAvisos="/notificaciones" salir={cerrarSesion}>
       {children}

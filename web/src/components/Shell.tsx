@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { Suspense, use, useState, type ReactNode } from "react";
 import { Icono } from "@/components/Iconos";
 import { Marca } from "@/components/Marca";
 
@@ -11,7 +11,8 @@ interface Props {
   grupos: GrupoShell[];
   esChofer: boolean;
   email: string;
-  sinLeer: number;
+  /** Promesa: el menú se dibuja sin esperarla y el número entra cuando llega. */
+  sinLeer: Promise<number>;
   hrefAvisos: string;
   salir: () => void | Promise<void>;
   /** Solo la vista previa: reemplaza el destino de los accesos del chofer (href real → href de muestra). */
@@ -49,12 +50,25 @@ function Navegacion({ grupos, pathname }: { grupos: GrupoShell[]; pathname: stri
   );
 }
 
-function Avisos({ hrefAvisos, sinLeer, compacto }: { hrefAvisos: string; sinLeer: number; compacto?: boolean }) {
+/** El globito rojo. Suspende hasta que la cuenta llega; el enlace ya está dibujado alrededor. */
+function Globito({ sinLeer }: { sinLeer: Promise<number> }) {
+  const n = use(sinLeer);
+  if (n === 0) return null;
   return (
-    <Link href={hrefAvisos} className="relative inline-flex items-center gap-2 rounded-[var(--radio)] px-2.5 py-1.5 text-sm hover:bg-[var(--superficie-2)]" aria-label={`Avisos, ${sinLeer} sin leer`}>
+    <>
+      <span className="min-w-5 rounded-full bg-[var(--peligro)] px-1.5 text-center text-xs font-semibold leading-5 text-[var(--sobre-peligro)]">{n > 99 ? "99+" : n}</span>
+      {/* El aria-label del enlace se arma antes de saber el número, así que la cuenta se anuncia acá. */}
+      <span className="sr-only">{n === 1 ? "1 sin leer" : `${n} sin leer`}</span>
+    </>
+  );
+}
+
+function Avisos({ hrefAvisos, sinLeer, compacto }: { hrefAvisos: string; sinLeer: Promise<number>; compacto?: boolean }) {
+  return (
+    <Link href={hrefAvisos} className="relative inline-flex items-center gap-2 rounded-[var(--radio)] px-2.5 py-1.5 text-sm hover:bg-[var(--superficie-2)]" aria-label="Avisos">
       <Icono nombre="avisos" className="text-[var(--tinta-2)]" />
       {!compacto && "Avisos"}
-      {sinLeer > 0 && <span className="min-w-5 rounded-full bg-[var(--peligro)] px-1.5 text-center text-xs font-semibold leading-5 text-[var(--sobre-peligro)]">{sinLeer > 99 ? "99+" : sinLeer}</span>}
+      <Suspense fallback={null}><Globito sinLeer={sinLeer} /></Suspense>
     </Link>
   );
 }

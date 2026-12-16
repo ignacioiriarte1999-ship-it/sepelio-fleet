@@ -10,7 +10,7 @@ import { salirDemo } from "@/app/vista-previa/acciones";
 export function PrevistaShell({ rol, ruta, children }: { rol: RolUsuario; ruta: string; children: React.ReactNode }) {
   const grupos = navegacionPara(rol).map((g) => ({ titulo: g.titulo, items: g.items.map((i) => ({ href: rutaPrevia(i.href) ?? `${ruta}#`, texto: i.texto, icono: i.icono })) }));
   return (
-    <Shell grupos={grupos} esChofer={rol === "chofer"} email={`${rol}@ejemplo.com.ar`} sinLeer={3} hrefAvisos={`${ruta}#`} salir={salirDemo}
+    <Shell grupos={grupos} esChofer={rol === "chofer"} email={`${rol}@ejemplo.com.ar`} sinLeer={Promise.resolve(3)} hrefAvisos={`${ruta}#`} salir={salirDemo}
       rutas={Object.fromEntries(["/", "/combustible/nueva", "/novedades/nueva", "/servicios"].flatMap((h) => { const r = rutaPrevia(h); return r ? [[h, r]] : []; }))}>
       <div className="no-print mb-6 flex flex-wrap items-center gap-2 rounded-[var(--radio)] bg-[var(--aviso-fondo)] px-3 py-2 text-xs">
         <strong>Vista previa de diseño</strong> con datos de muestra. Rol:
