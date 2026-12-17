@@ -4,7 +4,7 @@ import { exito, fallar, mensajeDeError, primerError } from "@/lib/acciones";
 import { anularRegistro } from "@/lib/anular";
 import { exigirRol, obtenerMiChoferId } from "@/lib/sesion";
 import { createClient } from "@/lib/supabase/server";
-import { cambioEstadoSchema, novedadSchema } from "./schemas";
+import { cambioEstadoSchema, novedadEdicionSchema, novedadSchema } from "./schemas";
 
 export async function crearNovedad(formData: FormData) {
   const perfil = await exigirRol("admin", "operador", "chofer");
@@ -21,6 +21,22 @@ export async function crearNovedad(formData: FormData) {
   revalidatePath("/novedades");
   // Un chofer no puede releer lo que cargó si la asignación terminó; vuelve al listado.
   exito(data ? `/novedades/${data.id}` : "/novedades", "Novedad registrada");
+}
+
+/** Corrige los datos de una novedad ya cargada. Lo inmutable no viaja: ver novedadEdicionSchema. */
+export async function actualizarNovedad(id: string, formData: FormData) {
+  await exigirRol("admin", "operador");
+  const ruta = `/novedades/${id}`;
+  const p = novedadEdicionSchema.safeParse(Object.fromEntries(formData));
+  if (!p.success) fallar(ruta, primerError(p.error));
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("novedades").update(p.data).eq("id", id).select("id");
+  if (error) fallar(ruta, mensajeDeError(error));
+  // RLS devuelve 0 filas sin error cuando no hay permiso o la novedad no existe o está anulada.
+  if (!data?.length) fallar(ruta, "No se pudo guardar (sin permiso, anulada o inexistente).");
+  revalidatePath("/novedades");
+  revalidatePath(ruta);
+  exito(ruta, "Cambios guardados");
 }
 
 export async function cambiarEstadoNovedad(id: string, formData: FormData) {

@@ -32,7 +32,7 @@ export default async function CombustiblePage({ searchParams }: { searchParams: 
           <tbody>
             {cargas.map((c) => (
               <tr key={c.id} className="border-b border-black/5 align-top dark:border-white/10">
-                <td data-label="Fecha" className="py-2">{formatoFechaHora(c.fecha_hora)}</td>
+                <td data-label="Fecha" className="py-2"><Link href={`/combustible/${c.id}`} className="underline">{formatoFechaHora(c.fecha_hora)}</Link></td>
                 <td className="font-medium">{c.vehiculos?.patente ?? "—"}</td>
                 <td data-label="Chofer" className="hidden sm:table-cell">{c.choferes ? `${c.choferes.apellido}, ${c.choferes.nombre}` : "—"}</td>
                 <td data-label="Cantidad"><span>{c.litros.toLocaleString("es-AR")} {unidad(c.combustible)}{c.combustible === "gnc" ? " de GNC" : c.combustible === "nafta" ? " de nafta" : " de gasoil"} {c.tanque_lleno && <Insignia tono="neutro">lleno</Insignia>}</span></td>

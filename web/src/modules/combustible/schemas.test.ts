@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cargaSchema, unidad } from "./schemas";
+import { cargaEdicionSchema, cargaSchema, unidad } from "./schemas";
 
 const V = "11111111-1111-4111-8111-111111111111";
 const base = { vehiculo_id: V, chofer_id: "", fecha_hora: "2026-11-20T10:30", litros: "40", importe_total: "52000", km: "12345", medio_pago: "", proveedor_id: "", nro_comprobante: " 0001-123 " };
@@ -47,4 +47,22 @@ describe("campos numéricos vacíos (regresión: coerce convertía '' en 0)", ()
   });
   it("rechaza texto no numérico", () => expect(f("km", "abc")).toBe(false));
   it("acepta km 0 explícito (vehículo nuevo)", () => expect(f("km", "0")).toBe(true));
+});
+
+describe("cargaEdicionSchema", () => {
+  const base = { proveedor_id: "", medio_pago: "", nro_comprobante: " FC-1 " };
+  it("acepta lo administrativo y normaliza vacíos", () => {
+    expect(cargaEdicionSchema.parse(base)).toEqual({ proveedor_id: null, medio_pago: null, nro_comprobante: "FC-1", tanque_lleno: false });
+  });
+  it("el checkbox marcado significa tanque lleno", () => {
+    expect(cargaEdicionSchema.parse({ ...base, tanque_lleno: "on" }).tanque_lleno).toBe(true);
+  });
+  it("no deja pasar el consumo en sí, que es lo que los informes ya contaron", () => {
+    const r = cargaEdicionSchema.parse({ ...base, vehiculo_id: "11111111-1111-4111-8111-111111111111", chofer_id: "11111111-1111-4111-8111-111111111111", fecha_hora: "2020-01-01T10:00", litros: "1", precio_litro: "1", importe_total: "1", km: "999999", combustible: "gnc" });
+    for (const k of ["vehiculo_id", "chofer_id", "fecha_hora", "litros", "precio_litro", "importe_total", "km", "combustible"])
+      expect(r).not.toHaveProperty(k);
+  });
+  it("rechaza un medio de pago inventado", () => {
+    expect(cargaEdicionSchema.safeParse({ ...base, medio_pago: "trueque" }).success).toBe(false);
+  });
 });

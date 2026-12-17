@@ -6,6 +6,24 @@ export const TIPOS_NOVEDAD: [string, string][] = [["falla", "Falla"], ["siniestr
 export const SEVERIDADES: [string, string][] = [["baja", "Baja"], ["media", "Media"], ["alta", "Alta"], ["critica", "Crítica"]];
 export const ESTADOS_NOVEDAD = ["abierta", "en_proceso", "resuelta", "cerrada"] as const;
 
+/**
+ * Lo que se puede corregir de una novedad ya cargada.
+ *
+ * Faltan a propósito vehiculo_id, fecha_hora y km: la base los declara inmutables
+ * (t31_inmutable), porque el km ya quedó registrado como lectura del odómetro del vehículo. Si
+ * alguno de esos tres está mal, la novedad se anula y se carga de nuevo. El estado y la resolución
+ * tampoco están: tienen su propio camino, el cambio de estado, que además deja rastro en el historial.
+ */
+export const novedadEdicionSchema = z.object({
+  chofer_id: idOpc,
+  tipo: z.enum(["falla", "siniestro", "multa", "incidente", "observacion"], "Tipo inválido"),
+  severidad: z.enum(["baja", "media", "alta", "critica"], "Severidad inválida"),
+  descripcion: textoReq("La descripción", 1000),
+  monto: z.string().trim().nullish().transform((v) => (v ? Number(v) : null))
+    .pipe(z.number("Monto inválido").min(0, "El monto no puede ser negativo").max(1_000_000_000, "Monto excesivo").nullable()),
+  vencimiento_pago: fechaOpc,
+});
+
 export const novedadSchema = z.object({
   vehiculo_id: z.string().uuid("Elegí un vehículo"),
   chofer_id: idOpc,

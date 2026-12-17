@@ -6,7 +6,7 @@ import { exito, fallar, mensajeDeError, primerError } from "@/lib/acciones";
 import { anularRegistro } from "@/lib/anular";
 import { exigirRol } from "@/lib/sesion";
 import { createClient } from "@/lib/supabase/server";
-import { distribucionSchema, gastoSchema, lineasManuales } from "./schemas";
+import { distribucionSchema, gastoEdicionSchema, gastoSchema, lineasManuales } from "./schemas";
 
 export async function crearGasto(formData: FormData) {
   await exigirRol("admin", "gerente", "operador");
@@ -38,6 +38,22 @@ async function cambiarAprobacion(id: string, estado: "aprobado" | "rechazado", m
   revalidatePath("/gastos");
   exito(ruta, mensaje);
 }
+/** Corrige lo descriptivo de un gasto. Lo que define el costo no viaja: ver gastoEdicionSchema. */
+export async function actualizarGasto(id: string, formData: FormData) {
+  await exigirRol("admin", "operador");
+  const ruta = `/gastos/${id}`;
+  const p = gastoEdicionSchema.safeParse(Object.fromEntries(formData));
+  if (!p.success) fallar(ruta, primerError(p.error));
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("gastos").update(p.data).eq("id", id).select("id");
+  if (error) fallar(ruta, mensajeDeError(error));
+  // RLS devuelve 0 filas sin error cuando no hay permiso o el gasto no existe o está anulado.
+  if (!data?.length) fallar(ruta, "No se pudo guardar (sin permiso, anulado o inexistente).");
+  revalidatePath("/gastos");
+  revalidatePath(ruta);
+  exito(ruta, "Cambios guardados");
+}
+
 export async function aprobarGasto(id: string) { await cambiarAprobacion(id, "aprobado", "Gasto aprobado"); }
 export async function rechazarGasto(id: string) { await cambiarAprobacion(id, "rechazado", "Gasto rechazado"); }
 

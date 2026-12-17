@@ -3,11 +3,11 @@ import { createClient } from "@/lib/supabase/server";
 import type { EstadoAprobacion, TipoGasto } from "@/types/database";
 
 export interface GastoFila {
-  id: string; tipo_gasto: "general" | "directo"; fecha: string; importe: number; descripcion: string; nro_comprobante: string | null;
+  id: string; tipo_gasto: "general" | "directo"; fecha: string; importe: number; descripcion: string; nro_comprobante: string | null; proveedor_id: string | null;
   estado_aprobacion: "pendiente" | "aprobado" | "rechazado"; archivo_id: string | null; vehiculo_id: string | null; servicio_id: string | null; creado_por: string | null;
   categorias_gasto: { nombre: string } | null; vehiculos: { patente: string } | null; servicios_funebres: { numero: string } | null; proveedores: { razon_social: string } | null;
 }
-const COLS = "id,tipo_gasto,fecha,importe,descripcion,nro_comprobante,estado_aprobacion,archivo_id,vehiculo_id,servicio_id,creado_por,categorias_gasto(nombre),vehiculos(patente),servicios_funebres(numero),proveedores(razon_social)";
+const COLS = "id,tipo_gasto,fecha,importe,descripcion,nro_comprobante,proveedor_id,estado_aprobacion,archivo_id,vehiculo_id,servicio_id,creado_por,categorias_gasto(nombre),vehiculos(patente),servicios_funebres(numero),proveedores(razon_social)";
 
 export async function listarGastos(filtro?: { estado?: EstadoAprobacion; tipo?: TipoGasto }, limite = 100): Promise<Listado<GastoFila>> {
   const supabase = await createClient();

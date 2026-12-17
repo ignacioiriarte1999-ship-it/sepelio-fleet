@@ -5,8 +5,10 @@ import { Aviso, Boton, Campo, Insignia, Titulo } from "@/components/ui";
 import { formatoFecha, hoyAR } from "@/lib/fechas";
 import { ESCRITURA_FLOTA, puede } from "@/lib/permisos";
 import { exigirRol } from "@/lib/sesion";
-import { agregarItem, anularItem, anularOrden, cancelarOrden, cerrarOrden } from "@/modules/mantenimiento/actions";
+import { actualizarOrden, agregarItem, anularItem, anularOrden, cancelarOrden, cerrarOrden } from "@/modules/mantenimiento/actions";
+import { FormOrdenEdicion } from "@/modules/mantenimiento/components/FormOrdenEdicion";
 import { listarItems, obtenerOrden } from "@/modules/mantenimiento/queries";
+import { listarProveedores } from "@/modules/proveedores/queries";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +21,11 @@ export default async function OrdenPage({ params, searchParams }: { params: Prom
   if (!o) notFound();
   const items = await listarItems(id);
   const escribe = puede(perfil.rol, ESCRITURA_FLOTA);
+  // Una orden cancelada no se corrige: no hay nada que arreglar en algo que no se hizo.
+  const corregible = escribe && o.estado !== "cancelada";
+  const talleres: [string, string][] = corregible
+    ? (await listarProveedores()).filter((pr) => pr.activo).map((pr) => [pr.id, pr.razon_social])
+    : [];
   const abierta = o.estado === "abierta" || o.estado === "en_taller";
   const sumaItems = items.reduce((a, i) => a + Number(i.subtotal), 0);
   return (
@@ -36,6 +43,17 @@ export default async function OrdenPage({ params, searchParams }: { params: Prom
         <dt className="font-medium">Comprobante</dt><dd>{o.archivo_id ? <a href={`/api/archivos/${o.archivo_id}/descargar`} className="underline">ver archivo</a> : "—"}</dd>
         <dt className="font-medium">Total</dt><dd><strong>${o.total.toLocaleString("es-AR")}</strong></dd>
       </dl>
+
+      {corregible && (
+        <details className="rounded-[var(--radio)] border border-[var(--linea)] p-3">
+          <summary className="cursor-pointer text-sm font-medium">Corregir los datos de la orden</summary>
+          <p className="mb-3 mt-2 text-xs text-[var(--tinta-2)]">
+            El vehículo, la fecha de ingreso y el kilometraje no se pueden cambiar: el km ya quedó
+            registrado en el odómetro del vehículo. Si alguno de esos está mal, anulá la orden y cargala de nuevo.
+          </p>
+          <FormOrdenEdicion accion={actualizarOrden.bind(null, id)} o={o} talleres={talleres} />
+        </details>
+      )}
 
       <section className="space-y-2">
         <h2 className="text-lg font-semibold">Detalle de repuestos y trabajos</h2>

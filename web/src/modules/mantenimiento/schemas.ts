@@ -19,6 +19,19 @@ export const ordenSchema = z.object({
   costo_repuestos: monto("Los repuestos"),
 });
 
+/**
+ * Lo que se puede corregir de una orden ya cargada.
+ *
+ * Faltan a propósito vehiculo_id, fecha_ingreso y km: la base los declara inmutables
+ * (t31_inmutable), porque el km de ingreso ya quedó registrado como lectura del odómetro y moverlo
+ * reescribiría la historia del vehículo. Si alguno de esos tres está mal, la orden se anula y se
+ * carga de nuevo. El estado y la fecha de egreso tampoco están: tienen su propio camino, cerrar o
+ * cancelar la orden.
+ */
+export const ordenEdicionSchema = ordenSchema.pick({
+  tipo: true, descripcion: true, proveedor_id: true, costo_mano_obra: true, costo_repuestos: true,
+});
+
 export const cierreSchema = z.object({
   fecha_egreso: fechaReq,
   costo_mano_obra: monto("La mano de obra"),

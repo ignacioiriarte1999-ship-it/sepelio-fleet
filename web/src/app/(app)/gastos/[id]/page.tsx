@@ -4,7 +4,8 @@ import { z } from "zod";
 import { Aviso, Boton, Campo, Insignia, Seleccion, Titulo } from "@/components/ui";
 import { formatoFecha, formatoFechaHora } from "@/lib/fechas";
 import { exigirRol } from "@/lib/sesion";
-import { anularDistribucion, anularGasto, aprobarGasto, distribuirGasto, rechazarGasto } from "@/modules/gastos/actions";
+import { listarProveedores } from "@/modules/proveedores/queries";
+import { actualizarGasto, anularDistribucion, anularGasto, aprobarGasto, distribuirGasto, rechazarGasto } from "@/modules/gastos/actions";
 import { obtenerDistribucion, obtenerGasto } from "@/modules/gastos/queries";
 import { listarVehiculos } from "@/modules/vehiculos/queries";
 
@@ -21,6 +22,10 @@ export default async function GastoPage({ params, searchParams }: { params: Prom
   const dist = decide && g.tipo_gasto === "general" ? await obtenerDistribucion(id) : null;
   const vehiculos = decide && g.tipo_gasto === "general" && !dist && g.estado_aprobacion === "aprobado"
     ? (await listarVehiculos()).filter((v) => v.estado !== "baja") : [];
+  const corrige = perfil.rol === "admin" || perfil.rol === "operador";
+  const proveedores: [string, string][] = corrige
+    ? (await listarProveedores()).filter((pr) => pr.activo).map((pr) => [pr.id, pr.razon_social])
+    : [];
   const mes = g.fecha.slice(0, 7);
   const desdeDef = `${mes}-01`;
   const hastaDef = new Date(Date.UTC(Number(mes.slice(0, 4)), Number(mes.slice(5, 7)), 0)).toISOString().slice(0, 10);
@@ -39,6 +44,27 @@ export default async function GastoPage({ params, searchParams }: { params: Prom
         <dt className="font-medium">Proveedor</dt><dd>{g.proveedores?.razon_social ?? "—"}</dd>
         <dt className="font-medium">Comprobante</dt><dd>{g.nro_comprobante ?? "—"} {g.archivo_id && <a href={`/api/archivos/${g.archivo_id}/descargar`} className="underline">ver archivo</a>}</dd>
       </dl>
+
+      {corrige && (
+        <details className="rounded-[var(--radio)] border border-[var(--linea)] p-3">
+          <summary className="cursor-pointer text-sm font-medium">Corregir los datos del gasto</summary>
+          <p className="mb-3 mt-2 text-xs text-[var(--tinta-2)]">
+            El tipo, la categoría, la fecha, el importe y la imputación no se pueden cambiar: son los
+            que deciden a qué costo pertenece esta plata, y moverlos cambiaría informes ya mirados.
+            Si alguno de esos está mal, anulá el gasto y cargalo de nuevo.
+          </p>
+          <form action={actualizarGasto.bind(null, id)} className="grid gap-4 sm:grid-cols-2">
+            <label className="flex flex-col gap-1 text-sm sm:col-span-2">
+              <span className="font-medium">Descripción<span aria-hidden className="text-[var(--peligro)]"> *</span></span>
+              <input name="descripcion" defaultValue={g.descripcion} required maxLength={300} className="w-full" />
+            </label>
+            <Seleccion label="Proveedor" nombre="proveedor_id" defecto={g.proveedor_id ?? ""}
+              opciones={[["", "— sin proveedor —"], ...proveedores]} />
+            <Campo label="N.º de comprobante" nombre="nro_comprobante" defecto={g.nro_comprobante} />
+            <div className="sm:col-span-2"><Boton>Guardar cambios</Boton></div>
+          </form>
+        </details>
+      )}
 
       {decide && g.estado_aprobacion === "pendiente" && (
         <div className="flex gap-3">

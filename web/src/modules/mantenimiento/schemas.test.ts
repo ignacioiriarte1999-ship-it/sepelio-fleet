@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cierreSchema, itemSchema, ordenSchema, planSchema } from "./schemas";
+import { cierreSchema, itemSchema, ordenEdicionSchema, ordenSchema, planSchema } from "./schemas";
 
 const V = "11111111-1111-4111-8111-111111111111";
 const base = { vehiculo_id: V, tipo: "preventivo", fecha_ingreso: "2026-11-10", km: "", descripcion: "Cambio de aceite", proveedor_id: "", plan_id: "", costo_mano_obra: "", costo_repuestos: "1500.5" };
@@ -38,5 +38,24 @@ describe("planSchema", () => {
     expect(planSchema.safeParse({ tarea: "Aceite", vehiculo_id: V, tipo_vehiculo: "", intervalo_km: "", intervalo_dias: "" }).success).toBe(false);
     expect(planSchema.safeParse({ tarea: "Aceite", vehiculo_id: "", tipo_vehiculo: "funebre", intervalo_km: "", intervalo_dias: "180" }).success).toBe(true);
     expect(planSchema.safeParse({ tarea: "Aceite", vehiculo_id: V, tipo_vehiculo: "", intervalo_km: "0", intervalo_dias: "" }).success).toBe(false);
+  });
+});
+
+describe("ordenEdicionSchema", () => {
+  const base = { tipo: "correctivo", descripcion: " Cambio de embrague ", proveedor_id: "", costo_mano_obra: "80000", costo_repuestos: "" };
+  it("acepta lo mutable y normaliza vacíos", () => {
+    expect(ordenEdicionSchema.parse(base)).toEqual({
+      tipo: "correctivo", descripcion: "Cambio de embrague", proveedor_id: null, costo_mano_obra: 80000, costo_repuestos: 0,
+    });
+  });
+  it("no deja pasar lo que la base declara inmutable, ni aunque venga en el formulario", () => {
+    const r = ordenEdicionSchema.parse({ ...base, vehiculo_id: "11111111-1111-4111-8111-111111111111", km: "999999", fecha_ingreso: "2020-01-01" });
+    expect(r).not.toHaveProperty("vehiculo_id");
+    expect(r).not.toHaveProperty("km");
+    expect(r).not.toHaveProperty("fecha_ingreso");
+  });
+  it("rechaza una descripción vacía y un costo negativo", () => {
+    expect(ordenEdicionSchema.safeParse({ ...base, descripcion: "  " }).success).toBe(false);
+    expect(ordenEdicionSchema.safeParse({ ...base, costo_mano_obra: "-1" }).success).toBe(false);
   });
 });

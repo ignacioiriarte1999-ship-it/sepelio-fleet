@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { distribucionSchema, gastoSchema, lineasManuales } from "./schemas";
+import { distribucionSchema, gastoEdicionSchema, gastoSchema, lineasManuales } from "./schemas";
 
 const SRV = "55555555-5555-4555-8555-555555555555";
 
@@ -56,5 +56,19 @@ describe("lineasManuales", () => {
   it("toma solo campos imp_<uuid> con importe positivo y redondea a centavos", () => {
     const r = lineasManuales({ criterio: "manual", [`imp_${V1}`]: "100.456", [`imp_${V2}`]: "", "imp_no-uuid": "5", otro: "x", [`imp_${C}`]: "-3" });
     expect(r).toEqual([{ vehiculo_id: V1, importe: 100.46 }]);
+  });
+});
+
+describe("gastoEdicionSchema", () => {
+  const base = { descripcion: " Nafta de la semana ", proveedor_id: "", nro_comprobante: " A-0001-99 " };
+  it("acepta lo descriptivo y normaliza vacíos", () => {
+    expect(gastoEdicionSchema.parse(base)).toEqual({ descripcion: "Nafta de la semana", proveedor_id: null, nro_comprobante: "A-0001-99" });
+  });
+  it("no deja pasar nada de lo que decide a qué costo pertenece la plata", () => {
+    const r = gastoEdicionSchema.parse({ ...base, tipo_gasto: "general", categoria_id: "11111111-1111-4111-8111-111111111111", fecha: "2020-01-01", importe: "1", vehiculo_id: "11111111-1111-4111-8111-111111111111", servicio_id: "11111111-1111-4111-8111-111111111111" });
+    for (const k of ["tipo_gasto", "categoria_id", "fecha", "importe", "vehiculo_id", "servicio_id"]) expect(r).not.toHaveProperty(k);
+  });
+  it("rechaza una descripción vacía", () => {
+    expect(gastoEdicionSchema.safeParse({ ...base, descripcion: "  " }).success).toBe(false);
   });
 });

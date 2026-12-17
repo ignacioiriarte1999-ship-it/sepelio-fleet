@@ -9,6 +9,22 @@ export const MEDIOS_PAGO: [string, string][] = [
 /** El GNC se mide en m³; nafta y gasoil en litros (la columna se llama litros para los tres). */
 export const unidad = (combustible: string | null | undefined) => (combustible === "gnc" ? "m³" : "L");
 
+/**
+ * Lo poco que se puede corregir de una carga ya registrada.
+ *
+ * La base declara inmutables vehiculo_id, chofer_id, fecha_hora, litros, precio_litro,
+ * importe_total, km y combustible (t31_inmutable): el km ya quedó registrado como lectura del
+ * odómetro, y los demás son el hecho mismo del consumo, que los informes ya contaron. Si alguno
+ * está mal, la carga se anula y se carga de nuevo. Queda lo administrativo: quién la vendió, cómo
+ * se pagó, con qué comprobante y si llenó el tanque.
+ */
+export const cargaEdicionSchema = z.object({
+  proveedor_id: idOpc,
+  medio_pago: z.enum(["efectivo", "tarjeta", "cuenta_corriente", "transferencia", "otro"]).nullish().or(z.literal("")).transform((v) => v || null),
+  nro_comprobante: textoOpc(40),
+  tanque_lleno: checkbox,
+});
+
 export const cargaSchema = z
   .object({
     vehiculo_id: z.string().uuid("Elegí un vehículo"),

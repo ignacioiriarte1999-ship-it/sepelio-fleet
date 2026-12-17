@@ -1,4 +1,4 @@
-import { type Listado, filas, listado } from "@/lib/lectura";
+import { type Listado, fila, filas, listado } from "@/lib/lectura";
 import { createClient } from "@/lib/supabase/server";
 
 export interface CargaFila {
@@ -12,6 +12,22 @@ export async function listarCargas(limite = 100): Promise<Listado<CargaFila>> {
   return listado(await supabase.from("cargas_combustible")
     .select("id,fecha_hora,litros,importe_total,km,tanque_lleno,requiere_revision,motivo_revision,nro_comprobante,combustible,vehiculos(patente),choferes(nombre,apellido)", { count: "exact" })
     .is("anulado_at", null).order("fecha_hora", { ascending: false }).limit(limite), "las cargas de combustible");
+}
+
+/** La carga entera, para su pantalla de detalle. Trae lo que el listado no necesita. */
+export interface CargaDetalle extends CargaFila {
+  vehiculo_id: string; chofer_id: string | null; precio_litro: number;
+  proveedor_id: string | null; medio_pago: string | null; archivo_id: string | null;
+  proveedores: { razon_social: string } | null;
+}
+
+export async function obtenerCarga(id: string): Promise<CargaDetalle | null> {
+  const supabase = await createClient();
+  return fila(await supabase.from("cargas_combustible")
+    .select("id,fecha_hora,litros,precio_litro,importe_total,km,tanque_lleno,requiere_revision,motivo_revision,"
+      + "nro_comprobante,combustible,vehiculo_id,chofer_id,proveedor_id,medio_pago,archivo_id,"
+      + "vehiculos(patente),choferes(nombre,apellido),proveedores(razon_social)")
+    .eq("id", id).is("anulado_at", null).maybeSingle(), "la carga de combustible") as CargaDetalle | null;
 }
 
 export interface RendimientoFila {

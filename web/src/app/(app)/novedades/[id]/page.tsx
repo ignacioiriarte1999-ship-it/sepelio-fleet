@@ -5,7 +5,9 @@ import { Aviso, Boton, Campo, Insignia, Seleccion, Titulo } from "@/components/u
 import { formatoFecha, formatoFechaHora } from "@/lib/fechas";
 import { ESCRITURA_FLOTA, puede } from "@/lib/permisos";
 import { exigirRol } from "@/lib/sesion";
-import { anularNovedad, cambiarEstadoNovedad } from "@/modules/novedades/actions";
+import { listarChoferes } from "@/modules/choferes/queries";
+import { actualizarNovedad, anularNovedad, cambiarEstadoNovedad } from "@/modules/novedades/actions";
+import { FormNovedadEdicion } from "@/modules/novedades/components/FormNovedadEdicion";
 import { historialNovedad, obtenerNovedad } from "@/modules/novedades/queries";
 import { ESTADOS_NOVEDAD } from "@/modules/novedades/schemas";
 
@@ -20,6 +22,9 @@ export default async function NovedadPage({ params, searchParams }: { params: Pr
   if (!n) notFound();
   const historial = await historialNovedad(id);
   const escribe = puede(perfil.rol, ESCRITURA_FLOTA);
+  const choferes: [string, string][] = escribe
+    ? (await listarChoferes()).map((c) => [c.id, `${c.apellido}, ${c.nombre}`])
+    : [];
   return (
     <div className="max-w-xl space-y-6">
       <div><Link href="/novedades" className="text-sm underline">← Novedades</Link>
@@ -34,6 +39,16 @@ export default async function NovedadPage({ params, searchParams }: { params: Pr
         {n.monto !== null && <><dt className="font-medium">Monto</dt><dd>${Number(n.monto).toLocaleString("es-AR")} {n.vencimiento_pago && `(vence ${formatoFecha(n.vencimiento_pago)})`}</dd></>}
         <dt className="font-medium">Resolución</dt><dd>{n.resolucion ?? "—"}</dd>
       </dl>
+      {escribe && (
+        <details className="rounded-[var(--radio)] border border-[var(--linea)] p-3">
+          <summary className="cursor-pointer text-sm font-medium">Corregir los datos de la novedad</summary>
+          <p className="mb-3 mt-2 text-xs text-[var(--tinta-2)]">
+            El vehículo, la fecha y el kilometraje no se pueden cambiar: el km ya quedó registrado en
+            el odómetro del vehículo. Si alguno de esos está mal, anulá la novedad y cargala de nuevo.
+          </p>
+          <FormNovedadEdicion accion={actualizarNovedad.bind(null, id)} n={n} choferes={choferes} />
+        </details>
+      )}
       <section><h2 className="mb-1 font-semibold">Historial</h2>
         <ul className="space-y-1 text-sm">{historial.map((h) => <li key={h.id}>{formatoFechaHora(h.creado_at)} · {h.estado_anterior ? `${h.estado_anterior} → ` : "creada como "}<strong>{h.estado_nuevo}</strong></li>)}</ul></section>
       {escribe && (
